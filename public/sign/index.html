@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nila: sign a trust transaction</title><meta name="robots" content="noindex">
+<style>body{font:15px system-ui;max-width:760px;margin:24px auto;padding:0 16px;background:#fff;color:#111}
+textarea{width:100%;font:12px ui-monospace,monospace}button{font:15px system-ui;padding:8px 16px;margin:8px 8px 8px 0}
+.err{color:#b00}.mono{font-family:ui-monospace,monospace;word-break:break-all}</style></head>
+<body>
+<h2>Sign a Nila trust transaction (Stellar mainnet)</h2>
+<p>For the trust's signers. This page holds no keys and sends nothing: your wallet signs, you copy the result back to whoever sent you the transaction.</p>
+<p>1. Paste the transaction you were sent.</p>
+<textarea id="in" rows="6"></textarea>
+<p>Check that the hash your wallet shows matches the one the script printed.</p>
+<button id="sign">Sign with wallet</button>
+<p>2. Copy the signed transaction and send it back.</p>
+<textarea id="out" rows="6" readonly></textarea>
+<button id="copy">Copy</button>
+<p id="msg"></p>
+<script src="swk.js"></script>
+<script>
+const SWK = window.SWK, kit = SWK.StellarWalletsKit, NET = SWK.Networks.PUBLIC;
+kit.init({ modules: SWK.defaultModules(), network: NET });
+const $ = (id) => document.getElementById(id), msg = (t, e) => { $('msg').textContent = t; $('msg').className = e ? 'err' : ''; };
+$('sign').onclick = async () => {
+  msg('');
+  try {
+    const { address } = await kit.authModal();
+    const s = await kit.signTransaction($('in').value.trim(), { address, networkPassphrase: NET });
+    $('out').value = s.signedTxXdr;
+    msg(`Signed by ${address}. Copy it and send it back.`);
+  } catch (e) { msg(e?.message || String(e), true); }
+};
+$('copy').onclick = () => navigator.clipboard?.writeText($('out').value);
+</script></body></html>
