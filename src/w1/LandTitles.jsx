@@ -1,8 +1,10 @@
-// "Verified digital land titles" (Carst, 12 Nov): live titles only — minted, minus revoked and test titles — from the
-// last FAO Whisp run (/audit/whisp.json, titles_live), so the count always matches the plots that were checked.
-// Before a Whisp run exists: NilaLandTitle.totalSupply on Polygon; until either read returns: the board's figure.
+// "Verified digital land titles" (Carst, 12 Nov): live titles only — minted, minus revoked and test titles.
+// Live from the event indexer (homeMetrics.jsx: titles held now on Stellar's land_title, test titles left out).
+// If the indexer cannot be read: the last FAO Whisp run (/audit/whisp.json, titles_live), then
+// NilaLandTitle.totalSupply on Polygon, then the board's figure.
 import { useEffect, useState } from "react";
 import { useLandHolders } from "../hooks/useLandHolders";
+import { Metric } from "./homeMetrics.jsx";
 
 export default function LandTitles({ fallback }) {
   const { data } = useLandHolders();
@@ -10,5 +12,5 @@ export default function LandTitles({ fallback }) {
   useEffect(() => {
     fetch("/audit/whisp.json").then((r) => (r.ok ? r.json() : null)).then((d) => setLive(d?.titles_live ?? null)).catch(() => {});
   }, []);
-  return <>{live != null ? String(live) : data != null ? String(data) : fallback}</>;
+  return <Metric k="titles" fallback={live != null ? String(live) : data != null ? String(data) : fallback} />;
 }
