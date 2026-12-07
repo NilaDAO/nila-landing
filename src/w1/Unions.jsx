@@ -98,6 +98,15 @@ export default function Unions({ onBack }) {
   let shares = live.map((x) => Math.min(x / n, cap));
   const t = shares.reduce((a, b) => a + b, 0) || 1;
   shares = shares.map((x) => x / t);
+  // The link to /invest: the index, or each live union's part in basis points (summing to 10,000).
+  const mixParam = (() => {
+    if (fund === "index") return "index";
+    const on = UNIONS.map((u, j) => [u.stellar, Math.round(shares[j] * 10_000)]).filter(([g, bp]) => g && bp > 0);
+    const sum = on.reduce((a, [, bp]) => a + bp, 0);
+    if (!on.length) return "index";
+    on[0][1] += 10_000 - sum;
+    return on.map(([g, bp]) => `${g}:${bp}`).join(",");
+  })();
   const colors = ["#D4CF5A", "#D4A634", muted];
   const f = FUNDS.find((x) => x.k === fund);
   const ctx = {
@@ -170,7 +179,7 @@ export default function Unions({ onBack }) {
               <div style={{ height: 1, background: "#1F2733" }} />
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
-              <a href={homeHref("/senior")} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest in this mix</a>
+              <a href={`${homeHref("/invest")}${homeHref("/invest").includes("?") ? "&" : "?"}mix=${mixParam}`} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest in this mix</a>
               <span style={{ fontSize: 14, color: muted }}>Your mix steers where the guarantee goes. Every share earns and loses alike. Targets, not guaranteed.</span>
             </aside>
           </div>

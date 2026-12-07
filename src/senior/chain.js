@@ -31,11 +31,12 @@ export async function load(who) {
   // Acceptance first: an uninvited wallet reads nothing else.
   const inv = await read(SENIOR, "investor", [addr(who)]);
   if (!inv?.accepted) return { accepted: false };
-  const [hold, total, index, bal] = await Promise.all([
+  const [hold, total, index, bal, cap] = await Promise.all([
     read(SENIOR, "holding", [addr(who)]),
     read(SENIOR, "total"),
     read(SENIOR, "index"),
     read(USDC, "balance", [addr(who)]).catch(() => 0n),
+    read(SENIOR, "cap"),
   ]);
   const [h, value] = hold;
   const idx = BigInt(index);
@@ -44,6 +45,7 @@ export async function load(who) {
     shares: BigInt(h.shares), pending: BigInt(h.pending), requestTs: Number(h.request_ts),
     value: BigInt(value), pendingValue: (BigInt(h.pending) * idx) / RAY,
     total: BigInt(total), balance: BigInt(bal),
+    room: BigInt(cap) > BigInt(total) ? BigInt(cap) - BigInt(total) : 0n,
   };
 }
 
@@ -70,11 +72,14 @@ export async function connect() {
 }
 
 /** One senior call, signed in the investor's wallet and sent; resolves when it is in a ledger. */
-export async function send(who, fn, args) {
+export const send = (who, fn, args) => sendOp(who, new Contract(SENIOR).call(fn, ...args));
+
+/** One operation, signed in the wallet of `who` and sent; resolves with the hash once it is in a ledger. */
+export async function sendOp(who, op) {
   const k = await wallets();
   const src = await server.getAccount(who);
   let tx = new TransactionBuilder(src, { fee: "100000", networkPassphrase: NET })
-    .addOperation(new Contract(SENIOR).call(fn, ...args)).setTimeout(300).build();
+    .addOperation(op).setTimeout(300).build();
   tx = await server.prepareTransaction(tx);
   const { signedTxXdr } = await k.signTransaction(tx.toXDR(), { address: who, networkPassphrase: NET });
   const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, NET));

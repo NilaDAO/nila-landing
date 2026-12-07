@@ -25,6 +25,7 @@ const loadHow = () => import("./w4/How.jsx");
 const W4How = lazy(loadHow);
 // The senior guarantee pool for invited investors (23 Nov); its own chunk, with the Stellar SDK.
 const Senior = lazy(() => import("./senior/Senior.jsx"));
+const Invest = lazy(() => import("./invest/Invest.jsx"));
 
 // Redesign (dev/nila-design page 6) behind a flag: VITE_REDESIGN=1 at build time; ?w1 previews it in `npm run dev` only.
 const REDESIGN = import.meta.env.VITE_REDESIGN === "1" || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("w1"));
@@ -44,6 +45,7 @@ const META = {
   "/terms": "Terms of Use · Nila",
   "/risk": "Risk Disclosure · Nila",
   "/senior": "Senior pool · Nila",
+  "/invest": "Invest · Nila",
 };
 function setMeta(path) {
   if (META[path]) document.title = META[path];
@@ -63,6 +65,7 @@ export default function App() {
   if (path === "/how" && REDESIGN) return <Suspense fallback={null}><W4How /></Suspense>;
   if (path === "/unions" && REDESIGN) return <Suspense fallback={null}><W1Unions /></Suspense>;
   if (path === "/senior") return <Suspense fallback={null}><Senior /></Suspense>;
+  if (path === "/invest") return <Suspense fallback={null}><Invest /></Suspense>;
   return <NilaLanding />;
 }
 
