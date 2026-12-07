@@ -20,6 +20,7 @@ const W1Home = lazy(() => import("./w1/Home.jsx"));
 const W1Audit = lazy(() => import("./w1/Audit.jsx"));
 const W1Legal = lazy(() => import("./w1/Legal.jsx"));
 const W1Whisp = lazy(() => import("./w1/Whisp.jsx"));
+const W1Unions = lazy(() => import("./w1/Unions.jsx"));
 const loadHow = () => import("./w4/How.jsx");
 const W4How = lazy(loadHow);
 // The senior guarantee pool for invited investors (23 Nov); its own chunk, with the Stellar SDK.
@@ -60,6 +61,7 @@ export default function App() {
   if (path === "/audit/whisp" && REDESIGN) return <Suspense fallback={null}><W1Whisp /></Suspense>;
   if (path === "/audit") return REDESIGN ? <Suspense fallback={null}><W1Audit /></Suspense> : <AuditPage />;
   if (path === "/how" && REDESIGN) return <Suspense fallback={null}><W4How /></Suspense>;
+  if (path === "/unions" && REDESIGN) return <Suspense fallback={null}><W1Unions /></Suspense>;
   if (path === "/senior") return <Suspense fallback={null}><Senior /></Suspense>;
   return <NilaLanding />;
 }
@@ -198,7 +200,8 @@ function NilaLanding() {
               overflowY: "auto",
             }}
           >
-            <UnionsPage onBack={goToLanding} onOpenModal={openModal} />
+            {REDESIGN ? <Suspense fallback={null}><W1Unions onBack={goToLanding} /></Suspense>
+              : <UnionsPage onBack={goToLanding} onOpenModal={openModal} />}
           </motion.div>
         )}
       </AnimatePresence>
