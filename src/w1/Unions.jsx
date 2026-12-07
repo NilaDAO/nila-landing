@@ -124,8 +124,8 @@ export default function Unions({ onBack }) {
             <header style={{ maxWidth: 1152, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
               <span style={label}>Step 1 · Your mix</span>
               {/* NEW */}
-              <h1 style={{ margin: 0, fontSize: mobile ? 36 : 48, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Pick a fund. Go down to the unions if you like.</h1>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>A fund spreads your guarantee over women-led unions in Tamil Nadu. Your risk profile sets how far it may lean on one union.</p>
+              <h1 style={{ margin: 0, fontSize: mobile ? 36 : 48, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Earn by guaranteeing agri services.</h1>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Set your risk and pick a fund; go down to the unions if you like. A fund spreads your guarantee over women-led unions in Tamil Nadu.</p>
             </header>
           </div>
         </div>
