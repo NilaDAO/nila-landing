@@ -18,8 +18,8 @@ const UNIONS = [
   { id: "MO", name: "Mother Theresa Union", place: "Sankuraparam", founded: "2002", members: 900, photo: "/MthTheresa_banner.jpg",
     stellar: "GCDSPDDG6H343Y3E24DOYJNC6CBSCC6GIPJXF6HED4DLLXKCEKKLXEXW", polygon: "0xf18e4966731bd6d3a56c1eb23da7c708c9c48070",
     story: "A woman-only union that has run a ₹2 crore revolving fund since 2002, aligned to the Archdiocese of Pondicherry and Cuddalore." },
-  { id: "ST", name: "St Anthony Union", place: "Viriyur" },
-  { id: "KA", name: "Kamadeenu Union", place: "Kallakurichi" },
+  { id: "ST", name: "St Anthony Union", place: "Viriyur", photo: "/StAnthony_banner.jpeg" },
+  { id: "KA", name: "Kamadeenu Union", place: "Kallakurichi", photo: "/Kamadeenu_banner.jpeg" },
 ];
 
 // NEW: the fund names and lines.
