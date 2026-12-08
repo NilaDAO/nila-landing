@@ -2,10 +2,21 @@
 // account by CCTP, then into the senior guarantee pool, all in the browser with the investor's own wallets. Unlisted
 // until linked; Meet the unions' "Invest in this mix" opens it. No per-union split (dropped 8 Dec): one pool, one share price.
 // The burn hash stays in the link (?burn=0x…), so a closed tab carries on at "Receive on Stellar".
-// Texts marked NEW wait for approval.
+// Texts marked NEW were approved 7 Dec; the identity check's 8 Dec.
 import { useEffect, useState } from "react";
 import { UNIT, addr, connect, i128, load, send, usdc } from "../senior/chain";
 import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
+import { getInvestor, putInvestor, signIn } from "./kyc";
+
+// The identity check (texts approved 8 Dec): SEP-9 names as the anchor stores them.
+const ID_FIELDS = [
+  ["first_name", "Full name as on your passport", "text"],
+  ["birth_date", "Date of birth", "date"],
+  ["id_number", "Passport number", "text"],
+  ["id_country_code", "Country of the passport", "text"],
+  ["address_country_code", "Country you live in", "text"],
+  ["source_of_funds", "Where the money comes from", "text"],
+];
 
 const ink = "#F2EFE8", quiet = "#9A968E", line = "#2A2926", accent = "#E8B44C";
 const box = { border: `1px solid ${line}`, borderRadius: 12, padding: 16, marginTop: 16 };
@@ -37,6 +48,9 @@ export default function Invest() {
   const [step, setStep] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [token, setToken] = useState(null);
+  const [kyc, setKyc] = useState(null);         // the anchor's /investor answer
+  const [idForm, setIdForm] = useState({});
 
   useEffect(() => {
     document.body.style.background = "#0A0A0A";
@@ -68,6 +82,16 @@ export default function Invest() {
     setWho(a);
     setTrust(await hasTrustline(a));
     await refresh(a);
+    // A sign-in kept in this tab reads the identity check at once; otherwise it waits for the button.
+    const kept = JSON.parse(sessionStorage.getItem(`nila.invest.sep10.${a}`) || "null");
+    if (kept && kept.exp * 1000 > Date.now() + 60_000) { setToken(kept.token); setKyc(await getInvestor(kept.token)); }
+  });
+  const doSignIn = () => act(async () => { const t = await signIn(who); setToken(t); setKyc(await getInvestor(t)); });
+  const idMissing = ID_FIELDS.filter(([k]) => kyc?.fields?.[k]);
+  const canSendId = idMissing.length > 0 && idMissing.every(([k]) => (idForm[k] || "").trim());
+  const doSendId = () => act(async () => {
+    setKyc(await putInvestor(token, Object.fromEntries(idMissing.map(([k]) => [k, idForm[k].trim()]))));
+    setIdForm({});
   });
   const units6 = (() => { try { return BigInt(Math.round(Number(amount) * 1e6)); } catch { return 0n; } })();
   const canBurn = evm && who && trust && !burnHash && units6 > 0n && units6 <= evm.balance;
@@ -118,9 +142,35 @@ export default function Invest() {
           )}
         </section>
 
-        {/* 2 · Move USDC to Stellar */}
+        {/* 2 · Identity check (texts approved 8 Dec) */}
         <section style={box}>
-          <h2 style={h2}>2 · Move USDC to Stellar</h2>
+          <h2 style={h2}>2 · Identity check</h2>
+          <p style={{ color: quiet, fontSize: 14 }}>
+            The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
+            (anchor.nila.land) and stay there. Only a fingerprint of the record goes on chain.
+          </p>
+          {st?.accepted ? <p>Accepted. You can invest.</p>
+            : !who ? null
+              : !kyc ? <button type="button" style={btn(!busy)} disabled={busy} onClick={doSignIn}>Sign in with your Stellar wallet</button>
+                : kyc.status === "REJECTED" ? <p>Not accepted: {kyc.message || "—"}. Write to info@nila.land.</p>
+                  : idMissing.length ? (
+                    <>
+                      {kyc.message && <p style={{ color: accent }}>{kyc.message}</p>}
+                      {idMissing.map(([k, label, type]) => (
+                        <label key={k} style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
+                          {label}
+                          <input type={type} value={idForm[k] || ""} onChange={(e) => setIdForm({ ...idForm, [k]: e.target.value })} style={field} />
+                        </label>
+                      ))}
+                      <button type="button" disabled={busy || !canSendId} style={btn(!busy && canSendId)} onClick={doSendId}>Send for review</button>
+                    </>
+                  )
+                    : <p>Sent. The trust checks your details, usually within two working days.</p>}
+        </section>
+
+        {/* 3 · Move USDC to Stellar */}
+        <section style={box}>
+          <h2 style={h2}>3 · Move USDC to Stellar</h2>
           {!burnHash && !arrived && (
             <>
               <label style={{ color: quiet, fontSize: 14 }}>
@@ -143,12 +193,9 @@ export default function Invest() {
           {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
         </section>
 
-        {/* 3 · Invest in the guarantee pool */}
+        {/* 4 · Invest in the guarantee pool */}
         <section style={box}>
-          <h2 style={h2}>3 · Invest in the guarantee pool</h2>
-          {st && !st.accepted && (
-            <p style={{ color: quiet }}>The trust accepts an investor after an identity check. Write to info@nila.land.</p>
-          )}
+          <h2 style={h2}>4 · Invest in the guarantee pool</h2>
           {st?.accepted && (
             <>
               <div style={{ marginTop: 8 }}>Your investment: {usdc(st.value)} USDC</div>

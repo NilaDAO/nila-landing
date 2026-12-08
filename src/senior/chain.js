@@ -50,7 +50,7 @@ export async function load(who) {
 }
 
 let kit;
-function wallets() {
+export function wallets() {
   if (kit) return Promise.resolve(kit);
   return new Promise((ok, fail) => {
     const s = document.createElement("script");
