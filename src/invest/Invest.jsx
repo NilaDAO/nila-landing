@@ -18,13 +18,10 @@ import { CHAINS, addTrustline, attestation, burn, connectEvm, hasTrustline, rece
 import { getInvestor, putInvestor, signIn } from "./kyc";
 
 // The identity check (texts approved 8 Dec): SEP-9 names as the anchor stores them.
+// The anchor asks two things (8 Dec): the name, and the country she lives in (offshore unless India).
 const ID_FIELDS = [
   ["first_name", "Full name as on your passport", "text"],
-  ["birth_date", "Date of birth", "date"],
-  ["id_number", "Passport number", "text"],
-  ["id_country_code", "Country of the passport", "text"],
   ["address_country_code", "Country you live in", "text"],
-  ["source_of_funds", "Where the money comes from", "text"],
 ];
 
 // The W1 look of the other nila.land pages (Meet the unions, w1.css tokens): Inter, the same sizes and colours.
