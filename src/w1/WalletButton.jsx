@@ -19,7 +19,7 @@ export default function WalletButton({ style }) {
     );
   }
   const line = view
-    ? `${view.balance == null ? "—" : usdc(view.balance)} USDC${view.invested > 0n ? ` · ${usdc(view.invested)} invested` : ""}`
+    ? `${usdc(view.balance ?? 0n)} USDC${view.invested > 0n ? ` · ${usdc(view.invested)} invested` : ""}`
     : `${who.slice(0, 4)}…${who.slice(-4)}`;
   return (
     <button type="button" onClick={disconnect} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}

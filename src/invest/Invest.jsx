@@ -156,7 +156,11 @@ export function InvestFlow({ compact = false }) {
   });
 
   // Going back (8 Dec): a tap on a step reached before opens it; the step at hand folds until it is tapped again.
-  const noUsdc = !!st?.accepted && st.balance === 0n && !arrived;
+  // USDC in her Stellar account from the header's read (st only exists once she is accepted).
+  const stellarUsdc = wallet.view?.balance ?? null;
+  const noUsdc = !!who && (trust === false || (trust === true && stellarUsdc === 0n)) && !arrived;
+  const bridging = !!(evmAsked || evm || burnHash);
+  const usdcStep = !who ? "next" : bridging || noUsdc ? "open" : trust === "unopened" ? "folded" : "done";
   const [picked, setPicked] = useState(null);
   useEffect(() => { setPicked(null); }, [who, st?.accepted, trust]);
   const at = (n, state, onOpen) => {
@@ -170,7 +174,7 @@ export function InvestFlow({ compact = false }) {
         <style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
         {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
             show their title only. */}
-        <Step n={1} title="Your Stellar or EVM wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
+        <Step n={1} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
           {who && <p style={note}>Stellar: {short(who)}</p>}
           {/* Step 1 (8 Dec, executive): connect a Stellar wallet, or let the trust sponsor one. Sponsored = MetaMask makes
               the Stellar account from its own recovery phrase (EVM connected with it), the trust opens it at the identity
@@ -188,8 +192,54 @@ export function InvestFlow({ compact = false }) {
           </p>
         </Step>
 
+        {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
+        <Step n={2} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))}
+              done={stellarUsdc != null && `${usdc(stellarUsdc)} USDC`} compact={compact}
+              after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
+                       I have USDC in an Ethereum wallet
+                     </button>}>
+          {trust === "unopened" && (
+            <p style={{ ...note, display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
+              The trust is opening your Stellar account…
+            </p>
+          )}
+          {trust === false && (
+            <>
+              <p style={note}>Your Stellar account does not hold USDC yet. Add it once, then send.</p>
+              <button type="button" style={btn(!busy)} disabled={busy} onClick={doTrust}>Add USDC to my Stellar account</button>
+            </>
+          )}
+          {/* No USDC on Stellar yet: straight to the EVM wallet and Circle's bridge (CCTP). */}
+          {trust === true && (bridging || noUsdc) && (
+            <>
+              {evm
+                ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
+                : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+              <p style={note}>Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
+              {evm && !burnHash && !arrived && (
+                <>
+                  <label style={{ color: quiet, fontSize: 14 }}>
+                    Amount (USDC)
+                    <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} />
+                  </label>
+                  <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from Polygon</button>
+                </>
+              )}
+              {burnHash && !arrived && <p style={note}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>}
+              {burnHash && att && !arrived && (
+                <>
+                  <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
+                  <p style={note}>Your Stellar wallet signs; this costs a little XLM.</p>
+                </>
+              )}
+              {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
+            </>
+          )}
+        </Step>
+
         {/* Texts approved 8 Dec */}
-        <Step n={2} title="Identity check" {...at(2, st?.accepted ? "done" : who ? "open" : "next")} done="Accepted" compact={compact}>
+        <Step n={3} title="Identity check" {...at(3, st?.accepted ? "done" : !who ? "next" : usdcStep === "open" ? "folded" : "open")} done="Accepted" compact={compact}>
           <p style={note}>
             The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
             (anchor.nila.land) and stay there. Only a fingerprint of the record goes on chain.
@@ -216,52 +266,6 @@ export function InvestFlow({ compact = false }) {
               {kyc?.status === "ACCEPTED" ? "The trust is opening your Stellar account…" : "The trust opens your Stellar account once your identity check is accepted."}
               <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
             </p>
-          )}
-        </Step>
-
-        {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={3} title="Move USDC to Stellar" {...at(3, !st?.accepted ? "next" : trust === true && !noUsdc && !evmAsked && !evm && !burnHash ? "done" : "open", () => setEvmAsked(true))}
-              done={st && `${usdc(st.balance)} USDC`} compact={compact}
-              after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
-                       I have USDC in an Ethereum wallet
-                     </button>}>
-          {trust === "unopened" && (
-            <p style={{ ...note, display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
-              The trust is opening your Stellar account…
-            </p>
-          )}
-          {trust === false && (
-            <>
-              <p style={note}>Your Stellar account does not hold USDC yet. Add it once, then send.</p>
-              <button type="button" style={btn(!busy)} disabled={busy} onClick={doTrust}>Add USDC to my Stellar account</button>
-            </>
-          )}
-          {/* No USDC on Stellar yet: straight to the EVM wallet and Circle's bridge (CCTP). */}
-          {trust === true && (evmAsked || evm || burnHash || noUsdc) && (
-            <>
-              {evm
-                ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
-                : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
-              <p style={note}>Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {evm && !burnHash && !arrived && (
-                <>
-                  <label style={{ color: quiet, fontSize: 14 }}>
-                    Amount (USDC)
-                    <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} />
-                  </label>
-                  <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from Polygon</button>
-                </>
-              )}
-              {burnHash && !arrived && <p style={note}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>}
-              {burnHash && att && !arrived && (
-                <>
-                  <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
-                  <p style={note}>Your Stellar wallet signs; this costs a little XLM.</p>
-                </>
-              )}
-              {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
-            </>
           )}
         </Step>
 
