@@ -103,11 +103,12 @@ export default function Unions({ onBack }) {
         {mobile && menu && <MobileMenu onClose={() => setMenu(false)} />}
 
         <main style={{ padding: mobile ? "0 16px 64px" : "0 48px 96px" }}>
+          {/* Above both columns, so the pool card starts level with the first union. */}
+          <h2 style={{ ...label, maxWidth: 1152, margin: "0 auto 12px" }}>The unions it guarantees</h2>
           <div style={{ maxWidth: 1152, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
             <div style={{ flex: "999 1 600px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
 
               <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <h2 style={{ ...label, margin: 0 }}>The unions it guarantees</h2>
                 <style>{HOVER}</style>
                 {UNIONS.map((u) => <UnionCard key={u.id} u={u} mobile={mobile} />)}
               </section>
