@@ -121,12 +121,15 @@ export function InvestFlow({ compact = false }) {
   useEffect(() => {
     setToken(null); setKyc(null); setSt(null);
     if (!who) return;
-    act(async () => {
-      setTrust(await hasTrustline(who));
-      await refresh(who);
-      const kept = JSON.parse(sessionStorage.getItem(`nila.invest.sep10.${who}`) || "null");
-      if (kept && kept.exp * 1000 > Date.now() + 60_000) { setToken(kept.token); setKyc(await getInvestor(kept.token)); }
-    });
+    // Reads only: no busy line (it said "Confirm in your wallet…" while nothing asked the wallet).
+    (async () => {
+      try {
+        setTrust(await hasTrustline(who));
+        await refresh(who);
+        const kept = JSON.parse(sessionStorage.getItem(`nila.invest.sep10.${who}`) || "null");
+        if (kept && kept.exp * 1000 > Date.now() + 60_000) { setToken(kept.token); setKyc(await getInvestor(kept.token)); }
+      } catch (e) { setErr(e?.message || String(e)); }
+    })();
   }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
   const doSignIn = () => act(async () => { const t = await signIn(who); setToken(t); setKyc(await getInvestor(t)); });
   const idMissing = ID_FIELDS.filter(([k]) => kyc?.fields?.[k]);
