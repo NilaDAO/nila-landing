@@ -29,6 +29,7 @@ const ID_FIELDS = [
 
 // The W1 look of the other nila.land pages (Meet the unions, w1.css tokens): Inter, the same sizes and colours.
 const ink = "#F1F5F9", quiet = "#94A3B8", line = "#1F2733", accent = "#D4CF5A";
+const boxOf = (compact) => (compact ? { borderTop: `1px solid ${line}`, paddingTop: 16, marginTop: 16 } : box);
 const box = { border: `1px solid ${line}`, borderRadius: 24, background: "#121212", padding: 24, marginTop: 16,
   boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" };
 const btn = (on = true) => ({
@@ -46,19 +47,9 @@ function setLink(burnHash) {
   history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 
-export default function Invest() {
-  // The site's frame (nav, menu, footer) as Meet the unions.
-  const mobile = useIsMobile();
-  const [menu, setMenu] = useState(false);
-  const [soon, comingSoon] = useComingSoon();
-  const ctx = {
-    openUnions: () => { window.location.href = homeHref("/unions"); },
-    toggleMenu: () => setMenu((v) => !v),
-    closeNews: () => {},
-    comingSoon: () => { setMenu(false); comingSoon(); },
-    back: null,
-  };
-  const Footer = mobile ? MFooter : DFooter;
+/** The four steps: wallets, identity check, USDC to Stellar, the deposit. `compact`: inside the pool card on /unions
+ *  (8 Dec), the steps divided by lines instead of cards of their own. */
+export function InvestFlow({ compact = false }) {
   const [evm, setEvm] = useState(null);            // { address, balance }
   const wallet = useStellarWallet();               // the Stellar account, shared with the header (w1/wallet.js)
   const who = wallet.who;
@@ -75,11 +66,6 @@ export default function Invest() {
   const [token, setToken] = useState(null);
   const [kyc, setKyc] = useState(null);         // the anchor's /investor answer
   const [idForm, setIdForm] = useState({});
-
-  useEffect(() => {
-    document.body.style.background = "#0A0A0A";
-    document.title = "Invest · Nila";
-  }, []);
 
   // Wait for Circle's attestation once a burn is known (every 10 s; Iris allows far more).
   useEffect(() => {
@@ -142,16 +128,9 @@ export default function Invest() {
   });
 
   return (
-    <W1Ctx.Provider value={ctx}>
-    <div className="w1" style={{ background: "#0A0A0A", minHeight: "100vh", overflowX: "hidden" }}>
-    <PageNav mobile={mobile} wallet />
-    {mobile && menu && <MobileMenu onClose={() => setMenu(false)} />}
-    <main style={{ color: ink, fontSize: 16, lineHeight: 1.5, padding: mobile ? "32px 16px 64px" : "48px 16px 96px" }}>
-      <div style={{ maxWidth: 520, margin: "0 auto" }}>
-        <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Invest</h1>
-
+    <div style={{ color: ink, fontSize: 16, lineHeight: 1.5 }}>
         {/* 1 · Your wallets */}
-        <section style={box}>
+        <section style={boxOf(compact)}>
           <h2 style={h2}>1 · Your wallets</h2>
           {evm
             // NEW: the connected EVM wallet and its USDC.
@@ -174,7 +153,7 @@ export default function Invest() {
         </section>
 
         {/* 2 · Identity check (texts approved 8 Dec) */}
-        <section style={box}>
+        <section style={boxOf(compact)}>
           <h2 style={h2}>2 · Identity check</h2>
           <p style={{ color: quiet, fontSize: 14 }}>
             The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
@@ -200,7 +179,7 @@ export default function Invest() {
         </section>
 
         {/* 3 · Move USDC to Stellar */}
-        <section style={box}>
+        <section style={boxOf(compact)}>
           <h2 style={h2}>3 · Move USDC to Stellar</h2>
           {!burnHash && !arrived && (
             <>
@@ -225,7 +204,7 @@ export default function Invest() {
         </section>
 
         {/* 4 · Invest in the guarantee pool */}
-        <section style={box}>
+        <section style={boxOf(compact)}>
           <h2 style={h2}>4 · Invest in the guarantee pool</h2>
           {st?.accepted && (
             <>
@@ -239,10 +218,12 @@ export default function Invest() {
               <button type="button" disabled={busy || !canInvest} style={btn(!busy && canInvest)} onClick={doInvest}>Invest</button>
             </>
           )}
-          <p style={{ color: quiet, fontSize: 14 }}>
-            The guarantee pool covers the voucher part of a default and earns the guarantee fees on every voucher. To
-            take money out, ask 14 days ahead.
-          </p>
+          {!compact && (
+            <p style={{ color: quiet, fontSize: 14 }}>
+              The guarantee pool covers the voucher part of a default and earns the guarantee fees on every voucher. To
+              take money out, ask 14 days ahead.
+            </p>
+          )}
         </section>
 
         {/* NEW: the wallet steps while a call is on its way. */}
@@ -252,6 +233,38 @@ export default function Invest() {
           </p>
         )}
         {err && <p style={{ color: "#E5735C" }}>{err}</p>}
+    </div>
+  );
+}
+
+/** nila.land/invest: the same steps on a page of their own (links already sent keep working). */
+export default function Invest() {
+  // The site's frame (nav, menu, footer) as Meet the unions.
+  const mobile = useIsMobile();
+  const [menu, setMenu] = useState(false);
+  const [soon, comingSoon] = useComingSoon();
+  const ctx = {
+    openUnions: () => { window.location.href = homeHref("/unions"); },
+    toggleMenu: () => setMenu((v) => !v),
+    closeNews: () => {},
+    comingSoon: () => { setMenu(false); comingSoon(); },
+    back: null,
+  };
+  const Footer = mobile ? MFooter : DFooter;
+  useEffect(() => {
+    document.body.style.background = "#0A0A0A";
+    document.title = "Invest · Nila";
+  }, []);
+
+  return (
+    <W1Ctx.Provider value={ctx}>
+    <div className="w1" style={{ background: "#0A0A0A", minHeight: "100vh", overflowX: "hidden" }}>
+    <PageNav mobile={mobile} wallet />
+    {mobile && menu && <MobileMenu onClose={() => setMenu(false)} />}
+    <main style={{ color: ink, fontSize: 16, lineHeight: 1.5, padding: mobile ? "32px 16px 64px" : "48px 16px 96px" }}>
+      <div style={{ maxWidth: 520, margin: "0 auto" }}>
+        <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Invest</h1>
+        <InvestFlow />
       </div>
     </main>
     <Footer />

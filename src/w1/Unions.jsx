@@ -1,7 +1,7 @@
 // Meet the unions in the W1 style: the one senior guarantee pool and the unions it guarantees (executive decision 8 Dec:
 // one pool, one share price, no fund or risk choice until per-union pools exist). Every figure comes from the event
 // indexer (unionStats.js). Texts approved 8 Dec.
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import "./w1.css";
 import { W1Ctx } from "./ctx.js";
 import PageNav from "./PageNav.jsx";
@@ -9,8 +9,11 @@ import MobileMenu from "./MobileMenu.jsx";
 import DFooter from "./desktop/DFooter.jsx";
 import MFooter from "./mobile/MFooter.jsx";
 import ComingSoonChip from "./ComingSoonChip.jsx";
-import { useIsMobile, useComingSoon, homeHref } from "./util.js";
+import { useIsMobile, useComingSoon } from "./util.js";
 import { useUnionStats } from "./unionStats.js";
+
+// The invest steps open inside the pool card (8 Dec), loaded on the first click (they bring ethers and the wallets).
+const InvestFlow = lazy(() => import("../invest/Invest.jsx").then((m) => ({ default: m.InvestFlow })));
 
 const UNIONS = [
   { id: "MO", name: "Mother Theresa Union", place: "Viriyur", founded: "2002", members: 900, photo: "/MthTheresa_banner.jpg",
@@ -77,6 +80,7 @@ export default function Unions({ onBack }) {
   const mobile = useIsMobile();
   const [menu, setMenu] = useState(false);
   const [soon, comingSoon] = useComingSoon();
+  const [investing, setInvesting] = useState(false);
   const ctx = {
     openUnions: () => window.scrollTo({ top: 0, behavior: "smooth" }),
     toggleMenu: () => setMenu((v) => !v),
@@ -114,14 +118,14 @@ export default function Unions({ onBack }) {
               </section>
             </div>
 
-            <aside style={{ ...card, flex: "1 1 320px", minWidth: 0, position: mobile ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
+            <aside style={{ ...card, flex: "1 1 320px", minWidth: 0, position: mobile || investing ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
                             boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" }}>
               <span style={label}>The pool</span>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it covers</span><b style={{ textAlign: "right" }}>The senior part of a farmer default</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it earns</span><b style={{ textAlign: "right" }}>A fee on every service provided</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
-              <a href={homeHref("/invest")} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest</a>
+              {investing ? <Suspense fallback={null}><InvestFlow compact /></Suspense> : <button type="button" onClick={() => setInvesting(true)} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", border: 0, cursor: "pointer", fontFamily: "inherit" }}>Invest</button>}
             </aside>
           </div>
         </main>
