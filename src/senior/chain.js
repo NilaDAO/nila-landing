@@ -31,11 +31,12 @@ export async function load(who) {
   // Acceptance first: an uninvited wallet reads nothing else.
   const inv = await read(SENIOR, "investor", [addr(who)]);
   if (!inv?.accepted) return { accepted: false };
-  const [hold, total, index, bal] = await Promise.all([
+  const [hold, total, index, bal, cap] = await Promise.all([
     read(SENIOR, "holding", [addr(who)]),
     read(SENIOR, "total"),
     read(SENIOR, "index"),
     read(USDC, "balance", [addr(who)]).catch(() => 0n),
+    read(SENIOR, "cap"),
   ]);
   const [h, value] = hold;
   const idx = BigInt(index);
@@ -44,11 +45,12 @@ export async function load(who) {
     shares: BigInt(h.shares), pending: BigInt(h.pending), requestTs: Number(h.request_ts),
     value: BigInt(value), pendingValue: (BigInt(h.pending) * idx) / RAY,
     total: BigInt(total), balance: BigInt(bal),
+    room: BigInt(cap) > BigInt(total) ? BigInt(cap) - BigInt(total) : 0n,
   };
 }
 
 let kit;
-function wallets() {
+export function wallets() {
   if (kit) return Promise.resolve(kit);
   return new Promise((ok, fail) => {
     const s = document.createElement("script");
@@ -66,18 +68,59 @@ function wallets() {
 export async function connect() {
   const k = await wallets();
   const { address } = await k.authModal();
-  return address;
+  return { address, name: walletName(k) };
+}
+
+/** The account the picked wallet has selected now (8 Dec: follow a switch in Valiant or MetaMask), without the list;
+ *  null when no wallet was picked on this browser or it does not answer. */
+export async function currentAccount() {
+  try {
+    const k = await wallets();
+    if (!k.selectedModule) return null;
+    const { address } = await k.getAddress();
+    return address ? { address, name: walletName(k) } : null;
+  } catch { return null; }
+}
+
+/** The picked wallet's own name (Freighter, MetaMask, …), or null. */
+// Freighter is called Valiant now (8 Dec); the kit still names it Freighter.
+const walletName = (k) => { try { const n = k.selectedModule?.productName || null; return n === "Freighter" ? "Valiant" : n; } catch { return null; } };
+
+/** Connect one wallet without the list (8 Dec: MetaMask, which makes a Stellar account from its own recovery phrase). */
+export async function connectWith(id) {
+  const k = await wallets();
+  k.setWallet(id);
+  const { address } = await k.getAddress();
+  return { address, name: walletName(k) };
 }
 
 /** One senior call, signed in the investor's wallet and sent; resolves when it is in a ledger. */
-export async function send(who, fn, args) {
+export const send = (who, fn, args) => sendOp(who, new Contract(SENIOR).call(fn, ...args));
+
+/** One operation, signed in the wallet of `who` and sent; resolves with the hash once it is in a ledger. */
+export async function sendOp(who, op) {
   const k = await wallets();
-  const src = await server.getAccount(who);
-  let tx = new TransactionBuilder(src, { fee: "100000", networkPassphrase: NET })
-    .addOperation(new Contract(SENIOR).call(fn, ...args)).setTimeout(300).build();
-  tx = await server.prepareTransaction(tx);
+  const tx = await build(who, op);
   const { signedTxXdr } = await k.signTransaction(tx.toXDR(), { address: who, networkPassphrase: NET });
-  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, NET));
+  return submit(TransactionBuilder.fromXDR(signedTxXdr, NET));
+}
+
+/** The same, signed here by a key the page holds (8 Dec: the one-time key that sends a CCTP receive for a Ledger). */
+export async function sendOpWith(kp, op) {
+  const tx = await build(kp.publicKey(), op);
+  tx.sign(kp);
+  return submit(tx);
+}
+
+// A contract call is simulated for its footprint and fee; a classic operation (trustline, payment) is sent as built.
+async function build(source, op) {
+  const src = await server.getAccount(source);
+  const tx = new TransactionBuilder(src, { fee: "100000", networkPassphrase: NET }).addOperation(op).setTimeout(300).build();
+  return tx.operations[0].type === "invokeHostFunction" ? server.prepareTransaction(tx) : tx;
+}
+
+async function submit(tx) {
+  const sent = await server.sendTransaction(tx);
   if (sent.status === "ERROR") throw new Error("The network refused the transaction.");
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 2000));

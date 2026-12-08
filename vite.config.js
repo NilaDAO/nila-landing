@@ -25,6 +25,12 @@ export default defineConfig({
     tailwindcss(),
     faqJsonLd(),
   ],
+  // npm run dev only: the anchor's API answers nila.land and pwa.nila.land (CORS), so localhost reaches it through
+  // this proxy (src/invest/kyc.js uses it in dev). A build never has it.
+  server: {
+    proxy: { '/anchor-api': { target: 'https://anchor-api.nila.land', changeOrigin: true, rewrite: (p) => p.replace(/^\/anchor-api/, ''),
+      headers: { Origin: 'https://nila.land' } } },
+  },
   build: {
     rollupOptions: {
       output: {

@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, lazy as reactLazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { post } from "aws-amplify/api";
 import Navbar from "./components/sections/Navbar";
@@ -7,7 +7,6 @@ import WaveDivider from "./components/WaveDivider";
 import MetricsBar from "./components/sections/MetricsBar";
 import AboutNila from "./components/sections/AboutNila";
 import ThreePanels from "./components/sections/ThreePanels";
-const WireGlobe = lazy(() => import("./components/sections/globe"));
 import InvestorFAQ from "./components/sections/InvestorFAQ";
 import Footer from "./components/sections/Footer";
 import RequestIMModal from "./components/RequestIMModal";
@@ -16,14 +15,27 @@ import TermsOfUse from "./components/sections/LegalTerms";
 import RiskDisclosure from "./components/sections/LegalRiskDisclosure";
 import UnionsPage from "./components/sections/UnionsPage";
 import AuditPage from "./components/sections/AuditPage";
+
+// 8 Dec: a tab still on the previous build asks for page files a new upload replaced; Amplify answers them with
+// index.html and the page stays blank. Such a failed load reloads the page once, onto the new build.
+// Loaded fine: a later failure may reload again.
+setTimeout(() => { try { sessionStorage.removeItem("nila.reloaded"); } catch { /* private mode */ } }, 10_000);
+const lazy = (load) => reactLazy(() => load().catch((e) => {
+  if (!sessionStorage.getItem("nila.reloaded")) { sessionStorage.setItem("nila.reloaded", "1"); window.location.reload(); return new Promise(() => {}); }
+  throw e;
+}));
+
+const WireGlobe = lazy(() => import("./components/sections/globe"));
 const W1Home = lazy(() => import("./w1/Home.jsx"));
 const W1Audit = lazy(() => import("./w1/Audit.jsx"));
 const W1Legal = lazy(() => import("./w1/Legal.jsx"));
 const W1Whisp = lazy(() => import("./w1/Whisp.jsx"));
+const W1Unions = lazy(() => import("./w1/Unions.jsx"));
 const loadHow = () => import("./w4/How.jsx");
 const W4How = lazy(loadHow);
 // The senior guarantee pool for invited investors (23 Nov); its own chunk, with the Stellar SDK.
 const Senior = lazy(() => import("./senior/Senior.jsx"));
+const Invest = lazy(() => import("./invest/Invest.jsx"));
 
 // Redesign (dev/nila-design page 6) behind a flag: VITE_REDESIGN=1 at build time; ?w1 previews it in `npm run dev` only.
 const REDESIGN = import.meta.env.VITE_REDESIGN === "1" || (import.meta.env.DEV && new URLSearchParams(window.location.search).has("w1"));
@@ -43,6 +55,7 @@ const META = {
   "/terms": "Terms of Use · Nila",
   "/risk": "Risk Disclosure · Nila",
   "/senior": "Senior pool · Nila",
+  "/invest": "Invest · Nila",
 };
 function setMeta(path) {
   if (META[path]) document.title = META[path];
@@ -60,7 +73,9 @@ export default function App() {
   if (path === "/audit/whisp" && REDESIGN) return <Suspense fallback={null}><W1Whisp /></Suspense>;
   if (path === "/audit") return REDESIGN ? <Suspense fallback={null}><W1Audit /></Suspense> : <AuditPage />;
   if (path === "/how" && REDESIGN) return <Suspense fallback={null}><W4How /></Suspense>;
+  if (path === "/unions" && REDESIGN) return <Suspense fallback={null}><W1Unions /></Suspense>;
   if (path === "/senior") return <Suspense fallback={null}><Senior /></Suspense>;
+  if (path === "/invest") return <Suspense fallback={null}><Invest /></Suspense>;
   return <NilaLanding />;
 }
 
@@ -198,7 +213,8 @@ function NilaLanding() {
               overflowY: "auto",
             }}
           >
-            <UnionsPage onBack={goToLanding} onOpenModal={openModal} />
+            {REDESIGN ? <Suspense fallback={null}><W1Unions onBack={goToLanding} /></Suspense>
+              : <UnionsPage onBack={goToLanding} onOpenModal={openModal} />}
           </motion.div>
         )}
       </AnimatePresence>

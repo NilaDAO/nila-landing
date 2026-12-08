@@ -31,7 +31,7 @@ export default function Senior() {
   };
   const doConnect = async () => {
     setErr("");
-    try { const a = await connect(); setWho(a); await refresh(a); } catch (e) { setErr(e.message); }
+    try { const { address: a } = await connect(); setWho(a); await refresh(a); } catch (e) { setErr(e.message); }
   };
 
   const units = (() => { try { return BigInt(Math.round(Number(amount) * Number(UNIT))); } catch { return 0n; } })();
