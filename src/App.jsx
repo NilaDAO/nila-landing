@@ -1,4 +1,4 @@
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, lazy as reactLazy, Suspense } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { post } from "aws-amplify/api";
 import Navbar from "./components/sections/Navbar";
@@ -16,6 +16,16 @@ import TermsOfUse from "./components/sections/LegalTerms";
 import RiskDisclosure from "./components/sections/LegalRiskDisclosure";
 import UnionsPage from "./components/sections/UnionsPage";
 import AuditPage from "./components/sections/AuditPage";
+
+// 8 Dec: a tab still on the previous build asks for page files a new upload replaced; Amplify answers them with
+// index.html and the page stays blank. Such a failed load reloads the page once, onto the new build.
+// Loaded fine: a later failure may reload again.
+setTimeout(() => { try { sessionStorage.removeItem("nila.reloaded"); } catch { /* private mode */ } }, 10_000);
+const lazy = (load) => reactLazy(() => load().catch((e) => {
+  if (!sessionStorage.getItem("nila.reloaded")) { sessionStorage.setItem("nila.reloaded", "1"); window.location.reload(); return new Promise(() => {}); }
+  throw e;
+}));
+
 const W1Home = lazy(() => import("./w1/Home.jsx"));
 const W1Audit = lazy(() => import("./w1/Audit.jsx"));
 const W1Legal = lazy(() => import("./w1/Legal.jsx"));
