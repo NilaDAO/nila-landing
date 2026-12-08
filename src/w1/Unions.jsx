@@ -122,7 +122,6 @@ export default function Unions({ onBack }) {
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
               <a href={homeHref("/invest")} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest</a>
-              <span style={{ fontSize: 14, color: muted }}>One pool, one share price: gains and losses are shared alike. Targets, not guaranteed.</span>
             </aside>
           </div>
         </main>
