@@ -266,7 +266,7 @@ export function InvestFlow({ compact = false }) {
         <Step n={3} title="Identity check" {...at(3, st?.accepted ? "done" : !who ? "next" : usdcStep === "open" ? "folded" : "open")} done="Accepted" compact={compact}>
           <p style={note}>
             The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
-            (anchor.nila.land) and stay there. Only a fingerprint of the record goes on chain.
+            and stay there. Only a fingerprint of the record goes on chain.
           </p>
           {!kyc ? <button type="button" style={btn(!busy)} disabled={busy} onClick={doSignIn}>Sign in with your Stellar wallet</button>
             : kyc.status === "REJECTED" ? <p>Not accepted: {kyc.message || "—"}. Write to info@nila.land.</p>
