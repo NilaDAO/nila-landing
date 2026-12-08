@@ -183,14 +183,17 @@ export function InvestFlow({ compact = false }) {
           {!noStellar
             ? <button type="button" onClick={() => setNoStellar(true)} style={link}>I have no Stellar wallet</button>
             : <>
+                {/* Two ways (8 Dec): make one yourself (any Stellar wallet, then connect it here), or the trust prepares
+                    one on MetaMask and opens it at the identity accept. */}
                 <p style={note}>Nila trust can prepare a Stellar account for you on MetaMask.</p>
-                {evm
-                  ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
-                  : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
                 <button type="button" style={btn(!busy)} disabled={busy}
                         onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
-                  {evm ? "Make a Stellar wallet on MetaMask" : "Connect EVM and make a Stellar wallet on MetaMask"}
+                  Let the trust make one on MetaMask
                 </button>
+                <a href="https://www.freighter.app" target="_blank" rel="noreferrer" onClick={() => setNoStellar(false)}
+                   style={{ ...btnSide(!busy), display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box" }}>
+                  Create a Stellar wallet yourself
+                </a>
               </>}
         </Step>
 
