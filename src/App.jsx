@@ -7,7 +7,6 @@ import WaveDivider from "./components/WaveDivider";
 import MetricsBar from "./components/sections/MetricsBar";
 import AboutNila from "./components/sections/AboutNila";
 import ThreePanels from "./components/sections/ThreePanels";
-const WireGlobe = lazy(() => import("./components/sections/globe"));
 import InvestorFAQ from "./components/sections/InvestorFAQ";
 import Footer from "./components/sections/Footer";
 import RequestIMModal from "./components/RequestIMModal";
@@ -26,6 +25,7 @@ const lazy = (load) => reactLazy(() => load().catch((e) => {
   throw e;
 }));
 
+const WireGlobe = lazy(() => import("./components/sections/globe"));
 const W1Home = lazy(() => import("./w1/Home.jsx"));
 const W1Audit = lazy(() => import("./w1/Audit.jsx"));
 const W1Legal = lazy(() => import("./w1/Legal.jsx"));
