@@ -92,31 +92,31 @@ function Waiting({ since, from, onReceive, busy }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const ms = Math.max(0, now - since);
-  const f = Math.min(1, ms / RING_MS);
-  const r = 34, c = 2 * Math.PI * r;
+  // 8 Dec: one ring across the step: its yellow path walks round as the 20 minutes pass; inside, the time since the
+  // send, which becomes the Receive button once Circle confirms (the ring then full).
+  const f = onReceive ? 1 : Math.min(1, ms / RING_MS);
+  const D = 200, W = 10, r = (D - W) / 2, c = 2 * Math.PI * r;
   const mm = Math.floor(ms / 60_000), ss = Math.floor((ms % 60_000) / 1000);
-  // Confirmed (8 Dec): the ring full, the timer gives way to the Receive button.
-  if (onReceive) return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
-      <div style={{ position: "relative", width: 84, height: 84, flexShrink: 0 }}>
-        <svg width="84" height="84" viewBox="0 0 84 84" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
-          <circle cx="42" cy="42" r={r} fill="none" stroke={accent} strokeWidth="6" />
-        </svg>
-        <button type="button" disabled={busy} onClick={onReceive} style={{ position: "absolute", inset: 11, borderRadius: "50%", border: 0,
-          background: busy ? line : accent, color: busy ? quiet : "#0B0F14", fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: busy ? "default" : "pointer" }}>Receive</button>
-      </div>
-      <span style={{ color: quiet, fontSize: 14, lineHeight: 1.5 }}>Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM.</span>
-    </div>
-  );
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
-      <svg width="84" height="84" viewBox="0 0 84 84" style={{ flexShrink: 0 }} aria-label={`${mm} minutes ${ss} seconds since the send`}>
-        <circle cx="42" cy="42" r={r} fill="none" stroke={line} strokeWidth="6" />
-        <circle cx="42" cy="42" r={r} fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform="rotate(-90 42 42)" style={{ transition: "stroke-dashoffset 1s linear" }} />
-        <text x="42" y="47" textAnchor="middle" fill={ink} fontSize="15" fontWeight="600" fontFamily="inherit">{mm}:{String(ss).padStart(2, "0")}</text>
-      </svg>
-      <span style={{ color: quiet, fontSize: 14, lineHeight: 1.5 }}>Sent from {from}. Circle confirms the transfer, usually within 20 minutes.</span>
+    <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginTop: 16 }}>
+      <div style={{ position: "relative", width: D, height: D }}>
+        <svg width={D} height={D} viewBox={`0 0 ${D} ${D}`} style={{ position: "absolute", inset: 0 }} aria-hidden="true">
+          <circle cx={D / 2} cy={D / 2} r={r} fill="none" stroke={line} strokeWidth={W} />
+          <circle cx={D / 2} cy={D / 2} r={r} fill="none" stroke={accent} strokeWidth={W} strokeLinecap="round"
+            strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={`rotate(-90 ${D / 2} ${D / 2})`} style={{ transition: "stroke-dashoffset 1s linear" }} />
+        </svg>
+        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
+          {onReceive ? (
+            <button type="button" disabled={busy} onClick={onReceive} style={{ ...btn(!busy), width: "auto", marginTop: 0, padding: "0 22px" }}>Receive</button>
+          ) : (<>
+            <span style={{ fontSize: 34, fontWeight: 600, color: ink, fontVariantNumeric: "tabular-nums" }} aria-label={`${mm} minutes ${ss} seconds since the send`}>{mm}:{String(ss).padStart(2, "0")}</span>
+            <span style={{ fontSize: 12, color: quiet }}>of about 20 min</span>
+          </>)}
+        </div>
+      </div>
+      <span style={{ color: quiet, fontSize: 14, lineHeight: 1.5, textAlign: "center" }}>{onReceive
+        ? "Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM."
+        : `Sent from ${from}. Circle confirms the transfer, usually within 20 minutes.`}</span>
     </div>
   );
 }
