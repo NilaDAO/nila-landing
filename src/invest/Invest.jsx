@@ -53,12 +53,12 @@ const link = { display: "block", marginTop: 10, padding: 0, border: 0, backgroun
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
  *  open = its content, next = its title only, dimmed. */
-function Step({ n, title, state, done, after, compact, children }) {
+function Step({ n, title, state, done, after, onPick, compact, children }) {
   const dot = { width: 22, height: 22, borderRadius: 9999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
                 fontSize: 12, fontWeight: 700 };
   const head = (
     <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 24 }}>
-      <span style={{ ...dot, ...(state === "done" ? { background: accent, color: "#121212" } : state === "open" ? { border: `1px solid ${accent}`, color: accent } : { border: "1px solid #334155", color: "#475569" }) }}>
+      <span style={{ ...dot, ...(state === "done" ? { background: accent, color: "#121212" } : state === "open" ? { border: `1px solid ${accent}`, color: accent } : state === "folded" ? { border: `1px solid ${accent}`, color: accent } : { border: "1px solid #334155", color: "#475569" }) }}>
         {state === "done" ? "✓" : n}
       </span>
       <span style={{ ...h2, margin: 0, flex: 1, color: state === "next" ? "#475569" : state === "done" ? quiet : ink }}>{title}</span>
@@ -67,7 +67,7 @@ function Step({ n, title, state, done, after, compact, children }) {
   );
   return (
     <section style={{ ...boxOf(compact), paddingBottom: compact ? 0 : undefined }}>
-      {head}
+      {onPick ? <button type="button" onClick={onPick} style={{ all: "unset", display: "block", width: "100%", cursor: "pointer" }}>{head}</button> : head}
       {state === "done" && after && <div style={{ paddingLeft: 32 }}>{after}</div>}
       {state === "open" && <div style={{ paddingLeft: 32, animation: "nilaUnfold 350ms cubic-bezier(.2,.7,.2,1) both" }}>{children}</div>}
     </section>
@@ -156,12 +156,22 @@ export function InvestFlow({ compact = false }) {
     await refresh();
   });
 
+  // Going back (8 Dec): a tap on a step reached before opens it; the step at hand folds until it is tapped again.
+  const [picked, setPicked] = useState(null);
+  useEffect(() => { setPicked(null); }, [who, st?.accepted, trust]);
+  const at = (n, state, onOpen) => {
+    const reached = state !== "next";
+    const shown = picked == null ? state : picked === n ? "open" : state === "open" ? "folded" : state;
+    return { state: shown, onPick: reached && shown !== "open" ? () => { setPicked(n); onOpen?.(); } : picked === n ? () => setPicked(null) : null };
+  };
+
   return (
     <div style={{ color: ink, fontSize: 16, lineHeight: 1.5 }}>
         <style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
         {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
             show their title only. */}
-        <Step n={1} title="Your Stellar wallet" state={who ? "done" : "open"} done={who && short(who)} compact={compact}>
+        <Step n={1} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
+          {who && <p style={note}>Stellar: {short(who)}</p>}
           <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
           {/* No Stellar wallet (an Ethereum user): MetaMask makes one from its own recovery phrase; the trust opens it
               at the identity accept (8 Dec, text by the executive). */}
@@ -180,7 +190,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* Texts approved 8 Dec */}
-        <Step n={2} title="Identity check" state={st?.accepted ? "done" : who ? "open" : "next"} done="Accepted" compact={compact}>
+        <Step n={2} title="Identity check" {...at(2, st?.accepted ? "done" : who ? "open" : "next")} done="Accepted" compact={compact}>
           <p style={note}>
             The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
             (anchor.nila.land) and stay there. Only a fingerprint of the record goes on chain.
@@ -211,7 +221,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={3} title="Move USDC to Stellar" state={!st?.accepted ? "next" : trust === true && !evmAsked && !evm && !burnHash ? "done" : "open"}
+        <Step n={3} title="Move USDC to Stellar" {...at(3, !st?.accepted ? "next" : trust === true && !evmAsked && !evm && !burnHash ? "done" : "open", () => setEvmAsked(true))}
               done={st && `${usdc(st.balance)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
@@ -255,7 +265,7 @@ export function InvestFlow({ compact = false }) {
           )}
         </Step>
 
-        <Step n={4} title="Invest in the guarantee pool" state={st?.accepted && trust === true ? "open" : "next"} compact={compact}>
+        <Step n={4} title="Invest in the guarantee pool" {...at(4, st?.accepted && trust === true ? "open" : "next")} compact={compact}>
           {st && (
             <>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: quiet }}>Your investment</span><b>{usdc(st.value)} USDC</b></div>
