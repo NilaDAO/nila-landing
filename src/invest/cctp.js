@@ -5,8 +5,8 @@
 // Circle's rule (developers.circle.com/cctp/references/stellar): mintRecipient AND destinationCaller are the
 // forwarder, or the USDC is stuck for good. Addresses checked on chain 7 Dec; Polygon → Stellar fee 0 (Iris fees API).
 import { BrowserProvider, Contract as EvmContract, getBytes, hexlify, concat, zeroPadValue, toBeHex } from "ethers";
-import { Asset, Contract, Operation, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
-import { sendOp } from "../senior/chain";
+import { Asset, Contract, Keypair, Operation, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
+import { sendOp, sendOpWith } from "../senior/chain";
 
 // The EVM chains she can send from (8 Dec): TokenMessengerV2 is the same address on each; USDC (native, Circle) and
 // the CCTP domain per chain. Checked on chain 8 Dec: messenger code present, USDC symbol, Iris fee to Stellar 0 for a
@@ -106,10 +106,36 @@ export async function attestation(burnHash, key = "polygon") {
   return { message: m.message, attestation: m.attestation, amount };
 }
 
-/** Mints on Stellar and forwards to the recipient named at the burn; signed by `who`. */
-export function receive(who, att) {
+const mintOp = (att) => {
   const bytes = (h) => nativeToScVal(getBytes(h));
-  return sendOp(who, new Contract(FORWARDER).call("mint_and_forward", bytes(att.message), bytes(att.attestation)));
+  return new Contract(FORWARDER).call("mint_and_forward", bytes(att.message), bytes(att.attestation));
+};
+
+/** Mints on Stellar and forwards to the recipient named at the burn; signed by `who`. */
+export const receive = (who, att) => sendOp(who, mintOp(att));
+
+/** A wallet's refusal because the call is too big for it (a Ledger: "The provided data is too large…"). */
+export const tooLarge = (e) => /too large|data.*large|exceeds/i.test(String(e?.message || e || ""));
+
+/** The receive for a Ledger (8 Dec): anyone may send mint_and_forward (the USDC goes to the account named at the burn),
+ *  but its bytes are too large for a Ledger to sign. A one-time key made on this page sends it instead: her wallet
+ *  opens that account with 3 XLM (a plain payment a Ledger signs), the key sends the receive, then merges its account
+ *  back into hers, so the XLM less the fees returns. The key is kept on this browser until the merge, so a closed page
+ *  can finish later. Nila holds nothing. */
+export async function receiveRelayed(who, att, burnHash, onStep = () => {}) {
+  const K = `nila.relay.${burnHash}`;
+  let secret = null;
+  try { secret = localStorage.getItem(K); } catch { /* this view only */ }
+  const kp = secret ? Keypair.fromSecret(secret) : Keypair.random();
+  try { localStorage.setItem(K, kp.secret()); } catch { /* this view only */ }
+  const exists = await fetch(`${HORIZON}/accounts/${kp.publicKey()}`).then((r) => r.ok, () => false);
+  if (!exists) { onStep("fund"); await sendOp(who, Operation.createAccount({ destination: kp.publicKey(), startingBalance: "3" })); }
+  onStep("relay");
+  try { await sendOpWith(kp, mintOp(att)); }
+  catch (e) { if (!/failed/i.test(String(e?.message))) throw e; /* already received: still merge back */ }
+  onStep("merge");
+  await sendOpWith(kp, Operation.accountMerge({ destination: who }));
+  try { localStorage.removeItem(K); } catch { /* gone with the page */ }
 }
 
 /** A classic (G…) account needs a USDC trustline before the forwarder can pay it. */

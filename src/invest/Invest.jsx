@@ -14,7 +14,7 @@ import ComingSoonChip from "../w1/ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
 import { useStellarWallet, walletChanged } from "../w1/wallet.js";
 import { UNIT, addr, i128, load, send, usdc } from "../senior/chain";
-import { CHAINS, addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6, disconnectEvm } from "./cctp";
+import { CHAINS, addTrustline, attestation, burn, connectEvm, hasTrustline, receive, receiveRelayed, tooLarge, usdc6, disconnectEvm } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
 
 // The identity check (texts approved 8 Dec): SEP-9 names as the anchor stores them.
@@ -68,7 +68,9 @@ function Status({ busy, step, err }) {
     return (
       <span style={{ ...chip, background: "rgba(212,207,90,0.12)", border: "1px solid rgba(212,207,90,0.35)", color: accent }}>
         <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
-        {step === "approve" ? "Allow the USDC in your EVM wallet…" : step === "burn" ? "Confirm the send in your EVM wallet…" : "Confirm in your wallet…"}
+        {step === "approve" ? "Allow the USDC in your EVM wallet…" : step === "burn" ? "Confirm the send in your EVM wallet…"
+          : step === "fund" ? "Confirm 3 XLM to a one-time key that sends the receive for you; the XLM comes back after…"
+          : step === "relay" ? "The one-time key sends the receive…" : step === "merge" ? "The XLM goes back to your account…" : "Confirm in your wallet…"}
         <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
       </span>
     );
@@ -107,7 +109,7 @@ function useBurnStart(h) {
   }, [h, at]);
   return at || Date.now();
 }
-function Waiting({ burn: burnTx, from, onReceive, busy, amount }) {
+function Waiting({ burn: burnTx, from, onReceive, onLedger, busy, amount }) {
   const since = useBurnStart(burnTx);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -130,6 +132,7 @@ function Waiting({ burn: burnTx, from, onReceive, busy, amount }) {
           {onReceive ? (<>
             <button type="button" disabled={busy} onClick={onReceive} style={{ ...btn(!busy), width: "auto", marginTop: 0, padding: "0 22px" }}>{amount != null ? `Receive ${usdc6(amount)} USDC` : "Receive"}</button>
             <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM.</span>
+            <button type="button" disabled={busy} onClick={onLedger} style={{ ...link, marginTop: 0, fontSize: 12 }}>With a Ledger</button>
           </>) : (<>
             <span style={{ fontSize: 34, fontWeight: 600, color: ink, fontVariantNumeric: "tabular-nums" }} aria-label={`${mm} minutes ${ss} seconds since the send`}>{mm}:{String(ss).padStart(2, "0")}</span>
             <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Sent from {from}. Circle confirms the transfer, usually within 20 minutes.</span>
@@ -251,7 +254,13 @@ export function InvestFlow({ compact = false }) {
     setBurnHash(h); setLink(h, chain);
   }, 2);
   const doReceive = () => act(async () => {
-    await receive(who, att);
+    // A Ledger cannot sign the receive (too large): a one-time key on this page sends it (receiveRelayed).
+    try { await receive(who, att); } catch (e) { if (!tooLarge(e)) throw e; await receiveRelayed(who, att, burnHash, setStep); }
+    setArrived(att.amount); setLink(null);
+    await refresh();
+  }, 2);
+  const doReceiveLedger = () => act(async () => {
+    await receiveRelayed(who, att, burnHash, setStep);
     setArrived(att.amount); setLink(null);
     await refresh();
   }, 2);
@@ -358,7 +367,7 @@ export function InvestFlow({ compact = false }) {
                 </>
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} amount={att?.amount} />}
+              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} onLedger={doReceiveLedger} amount={att?.amount} />}
               {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
             </>
           )}

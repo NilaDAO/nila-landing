@@ -100,12 +100,27 @@ export const send = (who, fn, args) => sendOp(who, new Contract(SENIOR).call(fn,
 /** One operation, signed in the wallet of `who` and sent; resolves with the hash once it is in a ledger. */
 export async function sendOp(who, op) {
   const k = await wallets();
-  const src = await server.getAccount(who);
-  let tx = new TransactionBuilder(src, { fee: "100000", networkPassphrase: NET })
-    .addOperation(op).setTimeout(300).build();
-  tx = await server.prepareTransaction(tx);
+  const tx = await build(who, op);
   const { signedTxXdr } = await k.signTransaction(tx.toXDR(), { address: who, networkPassphrase: NET });
-  const sent = await server.sendTransaction(TransactionBuilder.fromXDR(signedTxXdr, NET));
+  return submit(TransactionBuilder.fromXDR(signedTxXdr, NET));
+}
+
+/** The same, signed here by a key the page holds (8 Dec: the one-time key that sends a CCTP receive for a Ledger). */
+export async function sendOpWith(kp, op) {
+  const tx = await build(kp.publicKey(), op);
+  tx.sign(kp);
+  return submit(tx);
+}
+
+// A contract call is simulated for its footprint and fee; a classic operation (trustline, payment) is sent as built.
+async function build(source, op) {
+  const src = await server.getAccount(source);
+  const tx = new TransactionBuilder(src, { fee: "100000", networkPassphrase: NET }).addOperation(op).setTimeout(300).build();
+  return tx.operations[0].type === "invokeHostFunction" ? server.prepareTransaction(tx) : tx;
+}
+
+async function submit(tx) {
+  const sent = await server.sendTransaction(tx);
   if (sent.status === "ERROR") throw new Error("The network refused the transaction.");
   for (let i = 0; i < 30; i++) {
     await new Promise((r) => setTimeout(r, 2000));
