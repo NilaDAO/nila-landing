@@ -96,9 +96,12 @@ export function receive(who, att) {
 }
 
 /** A classic (G…) account needs a USDC trustline before the forwarder can pay it. */
+/** true, false, or "unopened" when the account is not on Stellar yet (a new MetaMask one: the trust opens it at the
+ *  identity accept, 8 Dec). */
 export async function hasTrustline(who) {
   if (!who.startsWith("G")) return true;
   const r = await fetch(`${HORIZON}/accounts/${who}`);
+  if (r.status === 404) return "unopened";
   if (!r.ok) return false;
   const { balances } = await r.json();
   return balances.some((b) => b.asset_code === USDC_ASSET.getCode() && b.asset_issuer === USDC_ASSET.getIssuer());

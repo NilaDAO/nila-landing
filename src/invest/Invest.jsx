@@ -110,7 +110,7 @@ export function InvestFlow({ compact = false }) {
     setIdForm({});
   });
   const units6 = (() => { try { return BigInt(Math.round(Number(amount) * 1e6)); } catch { return 0n; } })();
-  const canBurn = evm && who && trust && !burnHash && units6 > 0n && units6 <= evm.balance;
+  const canBurn = evm && who && trust === true && !burnHash && units6 > 0n && units6 <= evm.balance;
   const doBurn = () => act(async () => {
     const h = await burn(units6, who, setStep);
     setBurnHash(h); setLink(h);
@@ -157,7 +157,15 @@ export function InvestFlow({ compact = false }) {
               Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.
             </p>
           )}
-          {who && !trust && (
+          {/* Pending until the trust accepts the identity check and opens the account with its first XLM. */}
+          {who && trust === "unopened" && (
+            <p style={{ color: quiet, fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
+              {kyc?.status === "ACCEPTED" ? "The trust is opening your Stellar account…" : "The trust opens your Stellar account once your identity check is accepted."}
+              <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
+            </p>
+          )}
+          {who && trust === false && (
             <>
               {/* NEW: a classic account needs a USDC trustline before Circle's forwarder can pay it. */}
               <p style={{ color: quiet, fontSize: 14 }}>Your Stellar account does not hold USDC yet. Add it once, then send.</p>
