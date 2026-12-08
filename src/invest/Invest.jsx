@@ -19,9 +19,21 @@ import { getInvestor, putInvestor, signIn } from "./kyc";
 
 // The identity check (texts approved 8 Dec): SEP-9 names as the anchor stores them.
 // The anchor asks two things (8 Dec): the name, and the country she lives in (offshore unless India).
+// Every ISO 3166-1 alpha-2 code, named in English by the browser, sorted by name; the anchor takes the code.
+const CODES = ("AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC " +
+  "CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH " +
+  "GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA " +
+  "LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP " +
+  "NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SR SS ST SV SX " +
+  "SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW").split(" ");
+const COUNTRIES = (() => {
+  const dn = new Intl.DisplayNames(["en"], { type: "region" });
+  return CODES.map((c) => [c, dn.of(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+})();
+
 const ID_FIELDS = [
   ["first_name", "Full name as on your passport", "text"],
-  ["address_country_code", "Country you live in", "text"],
+  ["address_country_code", "Country you live in", "country"],
 ];
 
 // The W1 look of the other nila.land pages (Meet the unions, w1.css tokens): Inter, the same sizes and colours.
@@ -298,7 +310,14 @@ export function InvestFlow({ compact = false }) {
                   {idMissing.map(([k, label, type]) => (
                     <label key={k} style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
                       {label}
-                      <input type={type} value={idForm[k] || ""} onChange={(e) => setIdForm({ ...idForm, [k]: e.target.value })} style={field} />
+                      {type === "country" ? (
+                        <select value={idForm[k] || ""} onChange={(e) => setIdForm({ ...idForm, [k]: e.target.value })} style={{ ...field, appearance: "auto" }}>
+                          <option value="" disabled>—</option>
+                          {COUNTRIES.map(([c, name]) => <option key={c} value={c}>{name}</option>)}
+                        </select>
+                      ) : (
+                        <input type={type} value={idForm[k] || ""} onChange={(e) => setIdForm({ ...idForm, [k]: e.target.value })} style={field} />
+                      )}
                     </label>
                   ))}
                   <button type="button" disabled={busy || !canSendId} style={btn(!busy && canSendId)} onClick={doSendId}>Send for review</button>
