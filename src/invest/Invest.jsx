@@ -169,7 +169,13 @@ export function InvestFlow({ compact = false }) {
             ? <button type="button" onClick={() => setNoStellar(true)} style={link}>I have no Stellar wallet</button>
             : <>
                 <p style={note}>Nila trust can prepare a Stellar account for you on MetaMask.</p>
-                <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => act(() => wallet.connectWith("metamask"))}>Use MetaMask for Stellar</button>
+                {evm
+                  ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
+                  : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+                <button type="button" style={btn(!busy)} disabled={busy}
+                        onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
+                  {evm ? "Make a Stellar wallet on MetaMask" : "Connect EVM and make a Stellar wallet on MetaMask"}
+                </button>
               </>}
         </Step>
 
