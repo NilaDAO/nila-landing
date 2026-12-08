@@ -11,12 +11,14 @@ import { sendOp, sendOpWith } from "../senior/chain";
 // The EVM chains she can send from (8 Dec): TokenMessengerV2 is the same address on each; USDC (native, Circle) and
 // the CCTP domain per chain. Checked on chain 8 Dec: messenger code present, USDC symbol, Iris fee to Stellar 0 for a
 // standard transfer from each.
+// wait: about how many minutes Circle takes to confirm a standard transfer from that chain (8 Dec: Polygon's 1 USDC
+// was burned and minted within the same minute; Ethereum and its rollups wait for Ethereum's finality, ~20 min).
 export const CHAINS = {
-  polygon: { name: "Polygon", id: 137, domain: 7, usdc: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359" },
-  ethereum: { name: "Ethereum", id: 1, domain: 0, usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" },
-  arbitrum: { name: "Arbitrum", id: 42161, domain: 3, usdc: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831" },
-  base: { name: "Base", id: 8453, domain: 6, usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
-  optimism: { name: "Optimism", id: 10, domain: 2, usdc: "0x0b2C639c533813f4Aa9D7837cAf62653d097Ff85" },
+  polygon: { name: "Polygon", id: 137, domain: 7, usdc: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", wait: 1 },
+  ethereum: { name: "Ethereum", id: 1, domain: 0, usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", wait: 20 },
+  arbitrum: { name: "Arbitrum", id: 42161, domain: 3, usdc: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", wait: 20 },
+  base: { name: "Base", id: 8453, domain: 6, usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", wait: 20 },
+  optimism: { name: "Optimism", id: 10, domain: 2, usdc: "0x0b2C639c533813f4Aa9D7837cAf62653d097Ff85", wait: 20 },
 };
 const TOKEN_MESSENGER = "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d";   // TokenMessengerV2, every chain above
 const DST_DOMAIN = 27;

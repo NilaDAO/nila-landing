@@ -84,8 +84,7 @@ const evmWalletName = () => {
   const e = window.ethereum || {};
   return e.isRabby ? "Rabby" : e.isCoinbaseWallet ? "Coinbase Wallet" : e.isBraveWallet ? "Brave Wallet" : e.isMetaMask ? "MetaMask" : "EVM wallet";
 };
-// 8 Dec: while Circle confirms a burn, a ring fills over 20 minutes with the time since the send inside.
-const RING_MS = 20 * 60_000;
+// 8 Dec: while Circle confirms a burn, a ring fills over the chain's usual wait with the time since the send inside.
 const keptStart = (h) => { try { return Number(localStorage.getItem(`nila.burn.${h}`)) || null; } catch { return null; } };
 /** When the burn was sent: kept at the send; else read from its block through the EVM wallet (a send made before
  *  this page kept it, or on another browser); else now. */
@@ -109,7 +108,7 @@ function useBurnStart(h) {
   }, [h, at]);
   return at || Date.now();
 }
-function Waiting({ burn: burnTx, from, onReceive, onLedger, busy, amount }) {
+function Waiting({ burn: burnTx, from, wait = 20, onReceive, onLedger, busy, amount }) {
   const since = useBurnStart(burnTx);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -117,7 +116,7 @@ function Waiting({ burn: burnTx, from, onReceive, onLedger, busy, amount }) {
   // 8 Dec: one ring across the step: its yellow path walks round as the 20 minutes pass; inside, the time since the
   // send, which becomes the Receive button once Circle confirms (the ring then full).
   // The path follows the time, also once confirmed; it stops short of closing so its rounded ends stay apart.
-  const f = Math.min(0.97, ms / RING_MS);
+  const f = Math.min(0.97, ms / (wait * 60_000));
   const D = 290, W = 10, r = (D - W) / 2, c = 2 * Math.PI * r;
   const mm = Math.floor(ms / 60_000), ss = Math.floor((ms % 60_000) / 1000);
   return (
@@ -135,7 +134,7 @@ function Waiting({ burn: burnTx, from, onReceive, onLedger, busy, amount }) {
             <button type="button" disabled={busy} onClick={onLedger} style={{ ...link, marginTop: 0, fontSize: 12 }}>With a Ledger</button>
           </>) : (<>
             <span style={{ fontSize: 34, fontWeight: 600, color: ink, fontVariantNumeric: "tabular-nums" }} aria-label={`${mm} minutes ${ss} seconds since the send`}>{mm}:{String(ss).padStart(2, "0")}</span>
-            <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Sent from {from}. Circle confirms the transfer, usually within 20 minutes.</span>
+            <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Sent from {from}. Circle confirms the transfer, usually within {wait === 1 ? "a minute" : `${wait} minutes`}.</span>
           </>)}
         </div>
       </div>
@@ -411,7 +410,7 @@ export function InvestFlow({ compact = false }) {
                 </>
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} onLedger={doReceiveLedger} amount={att?.amount} />}
+              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} wait={CHAINS[chain].wait} busy={busy || !who} onReceive={att ? doReceive : null} onLedger={doReceiveLedger} amount={att?.amount} />}
               {arrived && <p style={{ fontSize: 16, fontWeight: 600, color: accent, textAlign: "center", marginTop: 16 }}>{usdc6(arrived)} USDC arrived in your Stellar account</p>}
               {party && <Confetti />}
             </>
