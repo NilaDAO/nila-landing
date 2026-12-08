@@ -71,6 +71,17 @@ export async function connect() {
   return { address, name: walletName(k) };
 }
 
+/** The account the picked wallet has selected now (8 Dec: follow a switch in Valiant or MetaMask), without the list;
+ *  null when no wallet was picked on this browser or it does not answer. */
+export async function currentAccount() {
+  try {
+    const k = await wallets();
+    if (!k.selectedModule) return null;
+    const { address } = await k.getAddress();
+    return address ? { address, name: walletName(k) } : null;
+  } catch { return null; }
+}
+
 /** The picked wallet's own name (Freighter, MetaMask, …), or null. */
 // Freighter is called Valiant now (8 Dec); the kit still names it Freighter.
 const walletName = (k) => { try { const n = k.selectedModule?.productName || null; return n === "Freighter" ? "Valiant" : n; } catch { return null; } };

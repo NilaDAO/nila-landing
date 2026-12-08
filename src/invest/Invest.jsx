@@ -149,6 +149,14 @@ export function InvestFlow({ compact = false }) {
   const refresh = (a = who) => { walletChanged(); return load(a).then(setSt); };   // the header pill reads again too
 
   const doEvm = () => act(async () => setEvm(await connectEvm(chain)), 2);
+  // 8 Dec: follow the account selected in MetaMask: a switch reads the new account; none left = not connected.
+  useEffect(() => {
+    const eth = window.ethereum;
+    if (!evm || !eth?.on) return undefined;
+    const on = (accs) => { if (!accs?.length) setEvm(null); else if (accs[0].toLowerCase() !== evm.address.toLowerCase()) connectEvm(evm.chain).then(setEvm, () => setEvm(null)); };
+    eth.on("accountsChanged", on);
+    return () => eth.removeListener?.("accountsChanged", on);
+  }, [evm]);
   const pickChain = (k) => { setChain(k); setAmount(""); if (evm) act(async () => setEvm(await connectEvm(k)), 2); };
   const doStellar = () => act(async () => { await wallet.connect(); }, 1);
   // Whenever the account changes (here or in the header): its trustline, the pool, and a sign-in kept in this tab.

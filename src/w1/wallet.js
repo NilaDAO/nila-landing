@@ -2,7 +2,7 @@
 // nila.land's connect pill): the address is remembered on this browser, its USDC and its guarantee-pool investment
 // read from the chain. Connecting opens the Stellar Wallets Kit list (MetaMask, Freighter/Varial, xBull, …).
 import { useCallback, useEffect, useState } from "react";
-import { SENIOR, USDC, addr, connect, connectWith, read } from "../senior/chain";
+import { SENIOR, USDC, addr, connect, connectWith, currentAccount, read } from "../senior/chain";
 
 const KEY = "nila.wallet.stellar";
 const NAME = "nila.wallet.stellar.name";   // the wallet's name (8 Dec: shown on step 1)
@@ -38,6 +38,19 @@ export function useStellarWallet() {
     window.addEventListener(EVT, on);
     return () => window.removeEventListener(EVT, on);
   }, []);
+  // 8 Dec: follow the account selected in the wallet: asked again each time the page comes back into view (a switch
+  // is made in the wallet's own window). Only once connected; a wallet that does not answer changes nothing.
+  useEffect(() => {
+    if (!who) return undefined;
+    const look = async () => {
+      if (document.visibilityState !== "visible") return;
+      const r = await currentAccount();
+      if (r?.address && r.address !== saved()) set(r);
+    };
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => { window.removeEventListener("focus", look); document.removeEventListener("visibilitychange", look); };
+  }, [who]);
   const refresh = useCallback(() => (who ? glance(who).then(setView, () => setView(null)) : setView(null)), [who, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { refresh(); }, [refresh]);
   const set = (r) => {
