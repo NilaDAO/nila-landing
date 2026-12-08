@@ -47,14 +47,14 @@ function UnionCard({ u, mobile }) {
   ] : [];
   return (
     <article className="nl-ucard" style={{ ...card, overflow: "hidden", display: "flex", flexDirection: mobile ? "column" : "row",
-                                           height: mobile ? "auto" : 216 }}>
-      <div style={{ width: mobile ? "100%" : 220, height: mobile ? 140 : "100%", flexShrink: 0, overflow: "hidden" }}>
+                                           height: mobile ? "auto" : 196 }}>
+      <div style={{ width: mobile ? "100%" : 176, height: mobile ? 120 : "100%", flexShrink: 0, overflow: "hidden" }}>
         <div className="nl-uimg" style={{ width: "100%", height: "100%", background: u.photo ? `url(${u.photo}) center / cover` : "#1F2733" }} />
       </div>
-      <div style={{ flex: 1, minWidth: 0, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div style={{ flex: 1, minWidth: 0, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
           <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span style={{ fontSize: 18, fontWeight: 700 }}>{u.name}</span>
+            <span style={{ fontSize: 16, fontWeight: 700 }}>{u.name}</span>
             <span style={{ fontSize: 14, color: muted }}>{u.place}{u.founded ? ` · founded ${u.founded}` : ""}{u.members ? ` · ${u.members} ${u.women ? "women " : ""}members` : ""}</span>
           </span>
           <span style={{ height: 28, padding: "0 10px", borderRadius: 9999, flexShrink: 0, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center",
@@ -62,10 +62,10 @@ function UnionCard({ u, mobile }) {
             {u.stellar ? "Live on Stellar" : "Joining"}
           </span>
         </div>
-        {u.story && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{u.story}</p>}
+        {u.story && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{u.story}</p>}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
           {facts.map((f) => (
-            <span key={f} style={{ height: 28, padding: "0 10px", borderRadius: 9999, border: "1px solid #1F2733", fontSize: 14, color: muted, display: "inline-flex", alignItems: "center" }}>{f}</span>
+            <span key={f} style={{ height: 24, padding: "0 8px", borderRadius: 9999, border: "1px solid #1F2733", fontSize: 12, color: muted, display: "inline-flex", alignItems: "center" }}>{f}</span>
           ))}
         </div>
       </div>
@@ -93,10 +93,10 @@ export default function Unions({ onBack }) {
                         backgroundImage: "linear-gradient(rgba(255,255,255,0.75) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.75) 1px, transparent 1px)" }} />
           <div style={{ position: "relative" }}>
             <PageNav mobile={mobile} wallet />
-            <header style={{ maxWidth: 1248, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
+            <header style={{ maxWidth: 1248, margin: "0 auto", padding: mobile ? "24px 16px 20px" : "32px 48px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
               <span style={label}>The guarantee pool</span>
-              <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Back operating farmers’ unions.</h1>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Your investment guarantees operators and sellers of agri-services a stable payout.</p>
+              <h1 style={{ margin: 0, fontSize: mobile ? 32 : 44, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Back operating farmers’ unions.</h1>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Your investment backs the services farmers buy on credit, so their providers are paid in full and on time.</p>
             </header>
           </div>
         </div>
