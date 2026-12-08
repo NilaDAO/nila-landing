@@ -15,6 +15,9 @@ async function json(r) {
   return body;
 }
 
+// In `npm run dev` the anchor's API goes through vite's /anchor-api proxy (its CORS lists only the nila.land sites).
+const viaDev = (u) => (import.meta.env.DEV ? u.replace(/^https:\/\/anchor-api\.nila\.land/, "/anchor-api") : u);
+
 const key = (who) => `nila.invest.sep10.${who}`;
 
 /** A SEP-10 token for `who`, kept in this tab until it expires; one wallet signature when there is none. */
@@ -22,11 +25,11 @@ export async function signIn(who) {
   const kept = JSON.parse(sessionStorage.getItem(key(who)) || "null");
   if (kept && kept.exp * 1000 > Date.now() + 60_000) return kept.token;
   const a = await anchor();
-  const c = await json(await fetch(`${a.WEB_AUTH_ENDPOINT}?account=${who}&home_domain=${HOME}`));
+  const c = await json(await fetch(`${viaDev(a.WEB_AUTH_ENDPOINT)}?account=${who}&home_domain=${HOME}`));
   const { clientAccountID } = WebAuth.readChallengeTx(c.transaction, a.SIGNING_KEY, NET, HOME, new URL(a.WEB_AUTH_ENDPOINT).host);
   if (clientAccountID !== who) throw new Error("The sign-in is not for your account.");
   const { signedTxXdr } = await (await wallets()).signTransaction(c.transaction, { address: who, networkPassphrase: NET });
-  const { token } = await json(await fetch(a.WEB_AUTH_ENDPOINT, {
+  const { token } = await json(await fetch(viaDev(a.WEB_AUTH_ENDPOINT), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ transaction: signedTxXdr }),
   }));
   const exp = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp;
@@ -34,7 +37,7 @@ export async function signIn(who) {
   return token;
 }
 
-const api = async () => (await anchor()).NILA_ANCHOR_SERVER;
+const api = async () => viaDev((await anchor()).NILA_ANCHOR_SERVER);
 const auth = (token) => ({ Authorization: `Bearer ${token}` });
 
 /** { status: NEEDS_INFO | PROCESSING | ACCEPTED | REJECTED, fields?, provided_fields?, message? } */
