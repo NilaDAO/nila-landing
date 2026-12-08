@@ -36,7 +36,7 @@ const btn = (on = true) => ({
 });
 const field = { display: "block", width: "100%", boxSizing: "border-box", marginTop: 6, height: 44, padding: "0 12px", borderRadius: 12,
   border: `1px solid ${line}`, background: "#0A0A0A", color: ink, fontSize: 16, fontFamily: "inherit", colorScheme: "dark" };
-const h2 = { fontSize: 20, fontWeight: 700, margin: "0 0 4px" };
+const h2 = { fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#94A3B8", margin: "0 0 4px" };   // a segment title as on the home page
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 function setLink(burnHash) {
