@@ -119,7 +119,7 @@ export default function Unions({ onBack }) {
             <header style={{ maxWidth: 1248, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
               <span style={label}>Step 1 · Your mix</span>
               {/* NEW */}
-              <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Choose your risk.</h1>
+              <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Choose your risk appetite.</h1>
               <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Pick a fund and set your risk. A fund spreads your guarantee over farmers’ unions in Tamil Nadu.</p>
             </header>
           </div>
