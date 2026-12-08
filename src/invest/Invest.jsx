@@ -175,7 +175,13 @@ export function InvestFlow({ compact = false }) {
         {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
             show their title only. */}
         <Step n={1} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
-          {who && <p style={note}>Stellar: {short(who)}</p>}
+          {/* Connected (a tap back on step 1): the account and Disconnect only. */}
+          {who ? (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8 }}>
+              <span style={{ fontSize: 14 }}>Stellar: {short(who)}</span>
+              <button type="button" onClick={wallet.disconnect} style={{ ...link, marginTop: 0 }}>Disconnect</button>
+            </div>
+          ) : (<>
           {/* Step 1 (8 Dec, executive): connect a Stellar wallet, or let the trust sponsor one. Sponsored = MetaMask makes
               the Stellar account from its own recovery phrase (EVM connected with it), the trust opens it at the identity
               accept; or she opens one herself and connects it here. */}
@@ -190,6 +196,7 @@ export function InvestFlow({ compact = false }) {
             Nila trust pays its setup. Or{" "}
             <a href="https://www.freighter.app" target="_blank" rel="noreferrer" style={{ color: quiet, textDecoration: "underline" }}>open one yourself</a>.
           </p>
+          </>)}
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
