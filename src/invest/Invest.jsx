@@ -164,7 +164,7 @@ export function InvestFlow({ compact = false }) {
   const stellarUsdc = wallet.view?.balance ?? null;
   const noUsdc = !!who && (trust === false || (trust === true && stellarUsdc === 0n)) && !arrived;
   const bridging = !!(evmAsked || evm || burnHash);
-  const usdcStep = !who ? "next" : bridging || noUsdc ? "open" : trust === "unopened" ? "folded" : "done";
+  const usdcStep = !who ? "next" : trust === "unopened" ? "folded" : bridging || noUsdc ? "open" : "done";
   const [picked, setPicked] = useState(null);
   useEffect(() => { setPicked(null); }, [who, st?.accepted, trust]);
   const at = (n, state, onOpen) => {
@@ -212,7 +212,7 @@ export function InvestFlow({ compact = false }) {
           {trust === "unopened" && (
             <p style={{ ...note, display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
-              The trust is opening your Stellar account…
+              {kyc?.status === "ACCEPTED" ? "The trust is opening your Stellar account…" : "The trust opens your Stellar account once your identity check is accepted."}
             </p>
           )}
           {trust === false && (
