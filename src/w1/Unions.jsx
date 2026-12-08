@@ -117,8 +117,8 @@ export default function Unions({ onBack }) {
             <aside style={{ ...card, flex: "1 1 320px", minWidth: 0, position: mobile ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
                             boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" }}>
               <span style={label}>The pool</span>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it covers</span><b style={{ textAlign: "right" }}>The voucher part of a default</b></div>
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it earns</span><b style={{ textAlign: "right" }}>The guarantee fee on every voucher</b></div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it covers</span><b style={{ textAlign: "right" }}>The senior part of a farmer default</b></div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it earns</span><b style={{ textAlign: "right" }}>A fee on every service provided</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
               <a href={homeHref("/invest")} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest</a>
