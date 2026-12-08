@@ -268,7 +268,7 @@ export function InvestFlow({ compact = false }) {
             The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
             and stay there. Only a fingerprint of the record goes on chain.
           </p>
-          {!kyc ? <button type="button" style={btn(!busy)} disabled={busy} onClick={doSignIn}>Sign in with your Stellar wallet</button>
+          {!kyc ? <button type="button" style={btn(!busy)} disabled={busy} onClick={doSignIn}>Sign in</button>
             : kyc.status === "REJECTED" ? <p>Not accepted: {kyc.message || "—"}. Write to info@nila.land.</p>
               : idMissing.length ? (
                 <>
