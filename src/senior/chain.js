@@ -68,15 +68,18 @@ export function wallets() {
 export async function connect() {
   const k = await wallets();
   const { address } = await k.authModal();
-  return address;
+  return { address, name: walletName(k) };
 }
+
+/** The picked wallet's own name (Freighter, MetaMask, …), or null. */
+const walletName = (k) => { try { return k.selectedModule?.productName || null; } catch { return null; } };
 
 /** Connect one wallet without the list (8 Dec: MetaMask, which makes a Stellar account from its own recovery phrase). */
 export async function connectWith(id) {
   const k = await wallets();
   k.setWallet(id);
   const { address } = await k.getAddress();
-  return address;
+  return { address, name: walletName(k) };
 }
 
 /** One senior call, signed in the investor's wallet and sent; resolves when it is in a ledger. */

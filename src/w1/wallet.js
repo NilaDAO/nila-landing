@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { SENIOR, USDC, addr, connect, connectWith, read } from "../senior/chain";
 
 const KEY = "nila.wallet.stellar";
+const NAME = "nila.wallet.stellar.name";   // the wallet's name (8 Dec: shown on step 1)
 const EVT = "nila-wallet";
 /** MetaMask connected but gave no Stellar account (the kit's "No address selected", 8 Dec): the invest steps open on
  *  step 1, where MetaMask can create one. */
@@ -17,6 +18,7 @@ const noStellarSeen = (e) => {
 /** Ask every wallet view on the page to read again (after a deposit, a receive, a trustline). */
 export const walletChanged = () => window.dispatchEvent(new Event(EVT));
 const saved = () => { try { return localStorage.getItem(KEY) || null; } catch { return null; } };
+const savedName = () => { try { return localStorage.getItem(NAME) || null; } catch { return null; } };
 
 /** USDC in the account and the value of its guarantee-pool shares (7 decimals); a read that fails counts as unknown. */
 export async function glance(who) {
@@ -38,11 +40,17 @@ export function useStellarWallet() {
   }, []);
   const refresh = useCallback(() => (who ? glance(who).then(setView, () => setView(null)) : setView(null)), [who, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { refresh(); }, [refresh]);
-  const set = (a) => { try { a ? localStorage.setItem(KEY, a) : localStorage.removeItem(KEY); } catch { /* private mode */ } window.dispatchEvent(new Event(EVT)); };
+  const set = (r) => {
+    try {
+      if (r?.address) { localStorage.setItem(KEY, r.address); r.name ? localStorage.setItem(NAME, r.name) : localStorage.removeItem(NAME); }
+      else { localStorage.removeItem(KEY); localStorage.removeItem(NAME); }
+    } catch { /* private mode */ }
+    window.dispatchEvent(new Event(EVT));
+  };
   return {
-    who, view, refresh,
-    connect: async () => { try { const a = await connect(); set(a); return a; } catch (e) { noStellarSeen(e); throw e; } },
-    connectWith: async (id) => { try { const a = await connectWith(id); set(a); return a; } catch (e) { noStellarSeen(e); throw e; } },
+    who, name: who ? savedName() : null, view, refresh,
+    connect: async () => { try { const r = await connect(); set(r); return r.address; } catch (e) { noStellarSeen(e); throw e; } },
+    connectWith: async (id) => { try { const r = await connectWith(id); set(r); return r.address; } catch (e) { noStellarSeen(e); throw e; } },
     disconnect: () => set(null),
   };
 }

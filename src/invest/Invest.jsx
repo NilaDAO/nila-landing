@@ -212,11 +212,11 @@ export function InvestFlow({ compact = false }) {
         <style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
         {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
             show their title only. */}
-        <Step n={1} status={at_ === 1 && <Status busy={busy} step={step} err={err} />} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
+        <Step n={1} status={at_ === 1 && <Status busy={busy} step={step} err={err} />} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && `${wallet.name ? `${wallet.name} · ` : ""}${short(who)}`} compact={compact}>
           {/* Connected (a tap back on step 1): the account and Disconnect only. */}
           {who ? (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8 }}>
-              <span style={{ fontSize: 14 }}>Stellar: {short(who)}</span>
+              <span style={{ fontSize: 14 }}>{wallet.name || "Stellar"}: {short(who)}</span>
               <button type="button" onClick={wallet.disconnect} style={{ ...link, marginTop: 0 }}>Disconnect</button>
             </div>
           ) : (<>
