@@ -33,7 +33,7 @@ const boxOf = (compact) => (compact ? { borderTop: `1px solid ${line}`, paddingT
 const box = { border: `1px solid ${line}`, borderRadius: 24, background: "#121212", padding: 24, marginTop: 16,
   boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" };
 const btn = (on = true) => ({
-  width: "100%", height: 48, padding: "0 16px", marginTop: 12, borderRadius: 16, border: 0, fontSize: 16, fontWeight: 700,
+  width: "100%", height: 40, padding: "0 16px", marginTop: 12, borderRadius: 12, border: 0, fontSize: 14, fontWeight: 700,
   fontFamily: "inherit", background: on ? accent : line, color: on ? "#121212" : quiet, cursor: on ? "pointer" : "default",
 });
 const btnSide = (on = true) => ({ ...btn(on), background: "transparent", border: `1px solid ${line}`, color: on ? ink : quiet });
@@ -55,6 +55,7 @@ export function InvestFlow({ compact = false }) {
   const wallet = useStellarWallet();               // the Stellar account, shared with the header (w1/wallet.js)
   const who = wallet.who;
   const [trust, setTrust] = useState(true);
+  const [evmAsked, setEvmAsked] = useState(false);
   const [amount, setAmount] = useState("");
   const [burnHash, setBurnHash] = useState(() => new URLSearchParams(location.search).get("burn"));
   const [att, setAtt] = useState(null);
@@ -138,12 +139,20 @@ export function InvestFlow({ compact = false }) {
           {who
             ? <p style={{ margin: "8px 0 0" }}>Stellar: {short(who)}</p>
             : <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>}
+          {/* The EVM side opens only on request (8 Dec): most investors may hold USDC on Stellar already. */}
           {evm
             ? <p style={{ margin: "8px 0 0" }}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
-            : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
-          <p style={{ color: quiet, fontSize: 14 }}>
-            Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.
-          </p>
+            : !evmAsked
+              ? <button type="button" onClick={() => setEvmAsked(true)}
+                        style={{ marginTop: 12, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" }}>
+                  I have USDC in an Ethereum wallet
+                </button>
+              : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+          {(evmAsked || evm) && (
+            <p style={{ color: quiet, fontSize: 14 }}>
+              Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.
+            </p>
+          )}
           {who && !trust && (
             <>
               {/* NEW: a classic account needs a USDC trustline before Circle's forwarder can pay it. */}
