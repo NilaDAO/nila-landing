@@ -63,7 +63,8 @@ function UnionCard({ u, mobile, slim }) {
             <span style={{ fontSize: 14, color: muted }}>{u.place}{u.founded ? ` · founded ${u.founded}` : ""}{u.members ? ` · ${u.members} ${u.women ? "women " : ""}members` : ""}</span>
           </span>
           <span style={{ height: 28, padding: "0 10px", borderRadius: 9999, flexShrink: 0, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center",
-                         ...(u.stellar ? { background: "#D4CF5A", color: "#121212" } : { border: "1px solid #1F2733", color: muted }) }}>
+                         border: "1px solid #1F2733", color: u.stellar ? "#F1F5F9" : muted }}>
+            {u.stellar && <span style={{ width: 7, height: 7, borderRadius: 9999, background: "#D4CF5A", marginRight: 6, display: "inline-block", animation: "nlLive 1.8s ease-out infinite" }} />}
             {u.stellar ? "Live on Stellar" : "Joining"}
           </span>
         </div>
