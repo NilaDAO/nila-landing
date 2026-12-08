@@ -162,6 +162,7 @@ export function InvestFlow({ compact = false }) {
   });
 
   // Going back (8 Dec): a tap on a step reached before opens it; the step at hand folds until it is tapped again.
+  const noUsdc = !!st?.accepted && st.balance === 0n && !arrived;
   const [picked, setPicked] = useState(null);
   useEffect(() => { setPicked(null); }, [who, st?.accepted, trust]);
   const at = (n, state, onOpen) => {
@@ -177,24 +178,25 @@ export function InvestFlow({ compact = false }) {
             show their title only. */}
         <Step n={1} title="Your Stellar or EVM wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
           {who && <p style={note}>Stellar: {short(who)}</p>}
-          {!noStellar && <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>}
-          {/* No Stellar wallet (an Ethereum user): MetaMask makes one from its own recovery phrase; the trust opens it
-              at the identity accept (8 Dec, text by the executive). */}
-          {!noStellar
-            ? <button type="button" onClick={() => setNoStellar(true)} style={link}>I have no Stellar wallet</button>
-            : <>
-                {/* Two ways (8 Dec): make one yourself (any Stellar wallet, then connect it here), or the trust prepares
-                    one on MetaMask and opens it at the identity accept. */}
-                <p style={note}>Nila trust can prepare a Stellar account for you on MetaMask.</p>
-                <button type="button" style={btn(!busy)} disabled={busy}
-                        onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
-                  Let the trust make one on MetaMask
-                </button>
-                <a href="https://www.freighter.app" target="_blank" rel="noreferrer" onClick={() => setNoStellar(false)}
-                   style={{ ...btnSide(!busy), display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box" }}>
-                  Create a Stellar wallet yourself
-                </a>
-              </>}
+          {/* Step 1 (8 Dec, executive): connect a Stellar wallet, or let the trust sponsor one. Sponsored = MetaMask makes
+              the Stellar account from its own recovery phrase (EVM connected with it), the trust opens it at the identity
+              accept; or she opens one herself and connects it here. */}
+          {!noStellar ? (
+            <>
+              <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
+              <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => setNoStellar(true)}>Let Nila trust sponsor one for you</button>
+            </>
+          ) : (
+            <>
+              <button type="button" style={btn(!busy)} disabled={busy}
+                      onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
+                Connect EVM and create a Stellar wallet on MetaMask
+              </button>
+              <a href="https://www.freighter.app" target="_blank" rel="noreferrer" onClick={() => setNoStellar(false)} style={{ ...link, textAlign: "center" }}>
+                I&apos;ll open one myself
+              </a>
+            </>
+          )}
         </Step>
 
         {/* Texts approved 8 Dec */}
@@ -229,7 +231,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={3} title="Move USDC to Stellar" {...at(3, !st?.accepted ? "next" : trust === true && !evmAsked && !evm && !burnHash ? "done" : "open", () => setEvmAsked(true))}
+        <Step n={3} title="Move USDC to Stellar" {...at(3, !st?.accepted ? "next" : trust === true && !noUsdc && !evmAsked && !evm && !burnHash ? "done" : "open", () => setEvmAsked(true))}
               done={st && `${usdc(st.balance)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
@@ -246,7 +248,8 @@ export function InvestFlow({ compact = false }) {
               <button type="button" style={btn(!busy)} disabled={busy} onClick={doTrust}>Add USDC to my Stellar account</button>
             </>
           )}
-          {trust === true && (evmAsked || evm || burnHash) && (
+          {/* No USDC on Stellar yet: straight to the EVM wallet and Circle's bridge (CCTP). */}
+          {trust === true && (evmAsked || evm || burnHash || noUsdc) && (
             <>
               {evm
                 ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
