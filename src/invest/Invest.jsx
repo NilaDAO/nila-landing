@@ -107,7 +107,7 @@ function useBurnStart(h) {
   }, [h, at]);
   return at || Date.now();
 }
-function Waiting({ burn: burnTx, from, onReceive, busy }) {
+function Waiting({ burn: burnTx, from, onReceive, busy, amount }) {
   const since = useBurnStart(burnTx);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
@@ -128,7 +128,7 @@ function Waiting({ burn: burnTx, from, onReceive, busy }) {
         </svg>
         <div style={{ position: "absolute", inset: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center" }}>
           {onReceive ? (<>
-            <button type="button" disabled={busy} onClick={onReceive} style={{ ...btn(!busy), width: "auto", marginTop: 0, padding: "0 22px" }}>Receive</button>
+            <button type="button" disabled={busy} onClick={onReceive} style={{ ...btn(!busy), width: "auto", marginTop: 0, padding: "0 22px" }}>{amount != null ? `Receive ${usdc6(amount)} USDC` : "Receive"}</button>
             <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM.</span>
           </>) : (<>
             <span style={{ fontSize: 34, fontWeight: 600, color: ink, fontVariantNumeric: "tabular-nums" }} aria-label={`${mm} minutes ${ss} seconds since the send`}>{mm}:{String(ss).padStart(2, "0")}</span>
@@ -358,7 +358,7 @@ export function InvestFlow({ compact = false }) {
                 </>
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} />}
+              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} amount={att?.amount} />}
               {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
             </>
           )}
