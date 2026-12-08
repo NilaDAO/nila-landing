@@ -84,18 +84,39 @@ const evmWalletName = () => {
 };
 // 8 Dec: while Circle confirms a burn, a ring fills over 20 minutes with the time since the send inside.
 const RING_MS = 20 * 60_000;
-function burnStart(h) {
-  try { const v = Number(localStorage.getItem(`nila.burn.${h}`)); if (v) return v; localStorage.setItem(`nila.burn.${h}`, String(Date.now())); } catch { /* now */ }
-  return Date.now();
+const keptStart = (h) => { try { return Number(localStorage.getItem(`nila.burn.${h}`)) || null; } catch { return null; } };
+/** When the burn was sent: kept at the send; else read from its block through the EVM wallet (a send made before
+ *  this page kept it, or on another browser); else now. */
+function useBurnStart(h) {
+  const [at, setAt] = useState(() => keptStart(h));
+  useEffect(() => {
+    if (!h || at) return;
+    let stop = false;
+    (async () => {
+      let t = null;
+      try {
+        const rc = await window.ethereum?.request({ method: "eth_getTransactionReceipt", params: [h] });
+        const bl = rc && await window.ethereum.request({ method: "eth_getBlockByNumber", params: [rc.blockNumber, false] });
+        if (bl?.timestamp) t = Number(bl.timestamp) * 1000;
+      } catch { /* not on that chain */ }
+      t ||= Date.now();
+      try { localStorage.setItem(`nila.burn.${h}`, String(t)); } catch { /* kept for this view only */ }
+      if (!stop) setAt(t);
+    })();
+    return () => { stop = true; };
+  }, [h, at]);
+  return at || Date.now();
 }
-function Waiting({ since, from, onReceive, busy }) {
+function Waiting({ burn: burnTx, from, onReceive, busy }) {
+  const since = useBurnStart(burnTx);
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const ms = Math.max(0, now - since);
   // 8 Dec: one ring across the step: its yellow path walks round as the 20 minutes pass; inside, the time since the
   // send, which becomes the Receive button once Circle confirms (the ring then full).
-  const f = onReceive ? 1 : Math.min(1, ms / RING_MS);
-  const D = 200, W = 10, r = (D - W) / 2, c = 2 * Math.PI * r;
+  // The path follows the time, also once confirmed; it stops short of closing so its rounded ends stay apart.
+  const f = Math.min(0.97, ms / RING_MS);
+  const D = 290, W = 10, r = (D - W) / 2, c = 2 * Math.PI * r;
   const mm = Math.floor(ms / 60_000), ss = Math.floor((ms % 60_000) / 1000);
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, marginTop: 16 }}>
@@ -105,18 +126,16 @@ function Waiting({ since, from, onReceive, busy }) {
           <circle cx={D / 2} cy={D / 2} r={r} fill="none" stroke={accent} strokeWidth={W} strokeLinecap="round"
             strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform={`rotate(-90 ${D / 2} ${D / 2})`} style={{ transition: "stroke-dashoffset 1s linear" }} />
         </svg>
-        <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }}>
-          {onReceive ? (
+        <div style={{ position: "absolute", inset: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center" }}>
+          {onReceive ? (<>
             <button type="button" disabled={busy} onClick={onReceive} style={{ ...btn(!busy), width: "auto", marginTop: 0, padding: "0 22px" }}>Receive</button>
-          ) : (<>
+            <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM.</span>
+          </>) : (<>
             <span style={{ fontSize: 34, fontWeight: 600, color: ink, fontVariantNumeric: "tabular-nums" }} aria-label={`${mm} minutes ${ss} seconds since the send`}>{mm}:{String(ss).padStart(2, "0")}</span>
-            <span style={{ fontSize: 12, color: quiet }}>of about 20 min</span>
+            <span style={{ fontSize: 13, color: quiet, lineHeight: 1.45 }}>Sent from {from}. Circle confirms the transfer, usually within 20 minutes.</span>
           </>)}
         </div>
       </div>
-      <span style={{ color: quiet, fontSize: 14, lineHeight: 1.5, textAlign: "center" }}>{onReceive
-        ? "Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM."
-        : `Sent from ${from}. Circle confirms the transfer, usually within 20 minutes.`}</span>
     </div>
   );
 }
@@ -339,7 +358,7 @@ export function InvestFlow({ compact = false }) {
                 </>
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && <Waiting since={burnStart(burnHash)} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} />}
+              {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} />}
               {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
             </>
           )}
