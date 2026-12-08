@@ -8,10 +8,18 @@ import { BrowserProvider, Contract as EvmContract, getBytes, hexlify, concat, ze
 import { Asset, Contract, Operation, StrKey, nativeToScVal } from "@stellar/stellar-sdk";
 import { sendOp } from "../senior/chain";
 
-const POLYGON = 137;
-const POLYGON_USDC = "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359";
-const TOKEN_MESSENGER = "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d";   // TokenMessengerV2, Polygon PoS
-const SRC_DOMAIN = 7, DST_DOMAIN = 27;
+// The EVM chains she can send from (8 Dec): TokenMessengerV2 is the same address on each; USDC (native, Circle) and
+// the CCTP domain per chain. Checked on chain 8 Dec: messenger code present, USDC symbol, Iris fee to Stellar 0 for a
+// standard transfer from each.
+export const CHAINS = {
+  polygon: { name: "Polygon", id: 137, domain: 7, usdc: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359" },
+  ethereum: { name: "Ethereum", id: 1, domain: 0, usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" },
+  arbitrum: { name: "Arbitrum", id: 42161, domain: 3, usdc: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831" },
+  base: { name: "Base", id: 8453, domain: 6, usdc: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+  optimism: { name: "Optimism", id: 10, domain: 2, usdc: "0x0b2C639c533813f4Aa9D7837cAf62653d097Ff85" },
+};
+const TOKEN_MESSENGER = "0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d";   // TokenMessengerV2, every chain above
+const DST_DOMAIN = 27;
 const STANDARD = 2000;                                                      // finality threshold: standard transfer
 export const FORWARDER = "CBZL2IH7F6BIDAA3WBNXYKIXSATJGMSW7K5P5MJ6STX5RXN47TZJDF5T";
 const IRIS = "https://iris-api.circle.com/v2";
@@ -38,47 +46,50 @@ export function hookFor(recipient) {
   return concat([new Uint8Array(24), zeroPadValue(toBeHex(0), 4), zeroPadValue(toBeHex(r.length), 4), r]);
 }
 
-async function evm() {
+async function evm(c) {
   if (!window.ethereum) throw new Error("No EVM wallet found in this browser.");
   const p = new BrowserProvider(window.ethereum);
   await p.send("eth_requestAccounts", []);
-  if (Number((await p.getNetwork()).chainId) !== POLYGON) {
-    await p.send("wallet_switchEthereumChain", [{ chainId: "0x89" }]);
-    return evm();
+  if (Number((await p.getNetwork()).chainId) !== c.id) {
+    await p.send("wallet_switchEthereumChain", [{ chainId: toBeHex(c.id) }]);
+    return evm(c);
   }
   return p;
 }
 
-export async function connectEvm() {
-  const p = await evm();
+/** The EVM wallet on chain `key` (the wallet is asked to switch to it) and its USDC there. */
+export async function connectEvm(key = "polygon") {
+  const c = CHAINS[key];
+  const p = await evm(c);
   const a = await (await p.getSigner()).getAddress();
-  return { address: a, balance: await new EvmContract(POLYGON_USDC, ERC20, p).balanceOf(a) };
+  return { address: a, chain: key, balance: await new EvmContract(c.usdc, ERC20, p).balanceOf(a) };
 }
 
-/** Burns `units` (6 decimals) on Polygon for `recipient` (G… or C…); resolves with the burn tx hash. */
-export async function burn(units, recipient, onStep = () => {}) {
-  const signer = await (await evm()).getSigner();
+/** Burns `units` (6 decimals) on chain `key` for `recipient` (G… or C…); resolves with the burn tx hash. */
+export async function burn(units, recipient, onStep = () => {}, key = "polygon") {
+  const c = CHAINS[key];
+  const signer = await (await evm(c)).getSigner();
   const from = await signer.getAddress();
-  const token = new EvmContract(POLYGON_USDC, ERC20, signer);
+  const token = new EvmContract(c.usdc, ERC20, signer);
   if ((await token.allowance(from, TOKEN_MESSENGER)) < units) {
     onStep("approve");
     await (await token.approve(TOKEN_MESSENGER, units)).wait();
   }
   // Circle's minimum fee for this route, in basis points of the amount (0 on 7 Dec); maxFee must cover it.
-  const fees = await fetch(`${IRIS}/burn/USDC/fees/${SRC_DOMAIN}/${DST_DOMAIN}`).then((r) => r.json());
+  const fees = await fetch(`${IRIS}/burn/USDC/fees/${c.domain}/${DST_DOMAIN}`).then((r) => r.json());
   const bp = fees.find((f) => f.finalityThreshold === STANDARD)?.minimumFee ?? 0;
   const maxFee = (units * BigInt(Math.ceil(bp * 100)) + 999_999n) / 1_000_000n;
   onStep("burn");
   const fw = forwarder32();
   const tx = await new EvmContract(TOKEN_MESSENGER, MESSENGER, signer)
-    .depositForBurnWithHook(units, DST_DOMAIN, fw, POLYGON_USDC, fw, maxFee, STANDARD, hookFor(recipient));
+    .depositForBurnWithHook(units, DST_DOMAIN, fw, c.usdc, fw, maxFee, STANDARD, hookFor(recipient));
   await tx.wait();
   return tx.hash;
 }
 
 /** Circle's attestation for a burn: null until it is complete. */
-export async function attestation(burnHash) {
-  const r = await fetch(`${IRIS}/messages/${SRC_DOMAIN}?transactionHash=${burnHash}`);
+export async function attestation(burnHash, key = "polygon") {
+  const r = await fetch(`${IRIS}/messages/${CHAINS[key].domain}?transactionHash=${burnHash}`);
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("Circle did not answer; try again in a minute.");
   const m = (await r.json()).messages?.[0];

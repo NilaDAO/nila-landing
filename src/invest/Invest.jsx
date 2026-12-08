@@ -14,7 +14,7 @@ import ComingSoonChip from "../w1/ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
 import { useStellarWallet, walletChanged } from "../w1/wallet.js";
 import { UNIT, addr, i128, load, send, usdc } from "../senior/chain";
-import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
+import { CHAINS, addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
 
 // The identity check (texts approved 8 Dec): SEP-9 names as the anchor stores them.
@@ -42,9 +42,9 @@ const field = { display: "block", width: "100%", boxSizing: "border-box", margin
 const h2 = { fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#94A3B8", margin: "0 0 4px" };   // a segment title as on the home page
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-function setLink(burnHash) {
+function setLink(burnHash, from) {
   const q = new URLSearchParams(location.search);
-  if (burnHash) q.set("burn", burnHash); else q.delete("burn");
+  if (burnHash) { q.set("burn", burnHash); q.set("from", from); } else { q.delete("burn"); q.delete("from"); }
   history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 
@@ -85,6 +85,8 @@ export function InvestFlow({ compact = false }) {
   const [evmAsked, setEvmAsked] = useState(false);
   const [amount, setAmount] = useState("");
   const [burnHash, setBurnHash] = useState(() => new URLSearchParams(location.search).get("burn"));
+  // The EVM chain the USDC comes from (8 Dec: any CCTP chain); a burn link names its own.
+  const [chain, setChain] = useState(() => { const f = new URLSearchParams(location.search).get("from"); return CHAINS[f] ? f : "polygon"; });
   const [att, setAtt] = useState(null);
   const [arrived, setArrived] = useState(null);   // 6-decimal units
   const [st, setSt] = useState(null);
@@ -101,12 +103,12 @@ export function InvestFlow({ compact = false }) {
     if (!burnHash || att || arrived) return undefined;
     let stop = false;
     const tick = async () => {
-      try { const a = await attestation(burnHash); if (stop) return; if (a) { setAtt(a); return; } } catch { /* retry */ }
+      try { const a = await attestation(burnHash, chain); if (stop) return; if (a) { setAtt(a); return; } } catch { /* retry */ }
       if (!stop) setTimeout(tick, 10_000);
     };
     tick();
     return () => { stop = true; };
-  }, [burnHash, att, arrived]);
+  }, [burnHash, att, arrived, chain]);
 
   const act = async (fn) => {
     setBusy(true); setErr("");
@@ -115,7 +117,8 @@ export function InvestFlow({ compact = false }) {
   };
   const refresh = (a = who) => { walletChanged(); return load(a).then(setSt); };   // the header pill reads again too
 
-  const doEvm = () => act(async () => setEvm(await connectEvm()));
+  const doEvm = () => act(async () => setEvm(await connectEvm(chain)));
+  const pickChain = (k) => { setChain(k); setAmount(""); if (evm) act(async () => setEvm(await connectEvm(k))); };
   const doStellar = () => act(async () => { await wallet.connect(); });
   // Whenever the account changes (here or in the header): its trustline, the pool, and a sign-in kept in this tab.
   useEffect(() => {
@@ -138,8 +141,8 @@ export function InvestFlow({ compact = false }) {
   const units6 = (() => { try { return BigInt(Math.round(Number(amount) * 1e6)); } catch { return 0n; } })();
   const canBurn = evm && who && trust === true && !burnHash && units6 > 0n && units6 <= evm.balance;
   const doBurn = () => act(async () => {
-    const h = await burn(units6, who, setStep);
-    setBurnHash(h); setLink(h);
+    const h = await burn(units6, who, setStep, chain);
+    setBurnHash(h); setLink(h, chain);
   });
   const doReceive = () => act(async () => {
     await receive(who, att);
@@ -190,7 +193,7 @@ export function InvestFlow({ compact = false }) {
               pays the account's opening XLM at the identity accept (8 Dec). */}
           <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
           <button type="button" style={btnSide(!busy)} disabled={busy}
-                  onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
+                  onClick={() => act(async () => { if (!evm) setEvm(await connectEvm(chain)); await wallet.connectWith("metamask"); })}>
             Create a Stellar wallet on MetaMask
           </button>
           <p style={{ ...note, textAlign: "center" }}>
@@ -221,18 +224,33 @@ export function InvestFlow({ compact = false }) {
           {/* No USDC on Stellar yet: straight to the EVM wallet and Circle's bridge (CCTP). */}
           {trust === true && (bridging || noUsdc) && (
             <>
+              {!burnHash && !arrived && (
+              <>
+              {/* From which chain (the wallet switches to it); a tap on the balance fills the amount. */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+                {Object.entries(CHAINS).map(([k, c]) => (
+                  <button key={k} type="button" disabled={busy} onClick={() => pickChain(k)}
+                          style={{ height: 28, padding: "0 12px", borderRadius: 9999, fontSize: 12, fontWeight: 700, fontFamily: "inherit", cursor: "pointer",
+                                   border: `1px solid ${k === chain ? accent : line}`, background: k === chain ? accent : "transparent", color: k === chain ? "#121212" : quiet }}>
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+              </>
+              )}
               {!evm && <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
               {evm && !burnHash && !arrived && (
                 <>
                   <label style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
-                    USDC ({usdc6(evm.balance)} on Polygon)
+                    USDC (<button type="button" onClick={() => setAmount((Number(evm.balance) / 1e6).toString())}
+                                  style={{ ...link, display: "inline", marginTop: 0, fontSize: 14 }}>{usdc6(evm.balance)}</button> on {CHAINS[evm.chain].name})
                     <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} />
                   </label>
-                  <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from Polygon</button>
+                  <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from {CHAINS[chain].name}</button>
                 </>
               )}
-              <p style={note}>Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && <p style={note}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>}
+              <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
+              {burnHash && !arrived && <p style={note}>Burned on {CHAINS[chain].name}. Circle confirms the transfer, usually within 20 minutes.</p>}
               {burnHash && att && !arrived && (
                 <>
                   <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
