@@ -40,7 +40,8 @@ const HOVER = `
 .nl-ucard:hover .nl-uimg{transform:scale(1.08) translateX(-3%);filter:brightness(.7)}
 `;
 
-function UnionCard({ u, mobile }) {
+// `slim`: while Invest is open the list keeps only the photo, name and place (8 Dec).
+function UnionCard({ u, mobile, slim }) {
   const { data } = useUnionStats(u.stellar, u.polygon);
   const facts = !u.stellar ? [] : data ? [
     `${data.agreements} crop agreements since Dec 2025`,
@@ -50,8 +51,8 @@ function UnionCard({ u, mobile }) {
   ] : [];
   return (
     <article className="nl-ucard" style={{ ...card, overflow: "hidden", display: "flex", flexDirection: mobile ? "column" : "row",
-                                           minHeight: mobile ? "auto" : 196 }}>
-      <div style={{ width: mobile ? "100%" : 176, height: mobile ? 120 : "auto", alignSelf: "stretch", position: "relative", flexShrink: 0, overflow: "hidden" }}>
+                                           minHeight: mobile ? "auto" : slim ? 88 : 196, transition: "min-height 450ms cubic-bezier(.2,.7,.2,1)" }}>
+      <div style={{ width: mobile ? "100%" : slim ? 112 : 176, transition: "width 450ms cubic-bezier(.2,.7,.2,1)", height: mobile ? 120 : "auto", alignSelf: "stretch", position: "relative", flexShrink: 0, overflow: "hidden" }}>
         <div className="nl-uimg" style={{ position: mobile ? "static" : "absolute", inset: 0, width: "100%", height: "100%", background: u.photo ? `url(${u.photo}) center / cover` : "#1F2733" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -65,12 +66,12 @@ function UnionCard({ u, mobile }) {
             {u.stellar ? "Live on Stellar" : "Joining"}
           </span>
         </div>
-        {u.story && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{u.story}</p>}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
+        {!slim && u.story && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5 }}>{u.story}</p>}
+        {!slim && <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: "auto" }}>
           {facts.map((f) => (
             <span key={f} style={{ height: 24, padding: "0 8px", borderRadius: 9999, border: "1px solid #1F2733", fontSize: 12, color: muted, display: "inline-flex", alignItems: "center" }}>{f}</span>
           ))}
-        </div>
+        </div>}
       </div>
     </article>
   );
@@ -114,13 +115,22 @@ export default function Unions({ onBack }) {
 
               <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <style>{HOVER}</style>
-                {UNIONS.map((u) => <UnionCard key={u.id} u={u} mobile={mobile} />)}
+                {UNIONS.map((u) => <UnionCard key={u.id} u={u} mobile={mobile} slim={investing && !mobile} />)}
               </section>
             </div>
 
             <aside style={{ ...card, ...(mobile ? { flex: "1 1 320px" } : { flex: "none", width: investing ? "calc(50% - 12px)" : 320, transition: "width 450ms cubic-bezier(.2,.7,.2,1)" }), boxSizing: "border-box", minWidth: 0, position: mobile || investing ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
                             boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" }}>
-              <span style={label}>The pool</span>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 24 }}>
+                <span style={label}>The pool</span>
+                {/* Close the steps: the card and the list go back to their own size. */}
+                {investing && (
+                  <button type="button" aria-label="Close" onClick={() => setInvesting(false)}
+                          style={{ width: 32, height: 32, borderRadius: 9999, border: 0, background: "#1F2733", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F1F5F9" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                )}
+              </div>
               {/* Once Invest is open the rows fold into one, so the steps fit (8 Dec). */}
               {investing ? (
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, whiteSpace: "nowrap" }}>
