@@ -266,6 +266,17 @@ export function InvestFlow({ compact = false }) {
       } catch (e) { setAt(1); setErr(e?.message || String(e)); }
     })();
   }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 8 Dec: while the check waits (on the anchor or on chain), read both again when the page comes back into view.
+  useEffect(() => {
+    if (!who || st?.accepted) return undefined;
+    const look = async () => {
+      if (document.visibilityState !== "visible") return;
+      try { await refresh(who); if (token) setKyc(await getInvestor(token)); } catch { /* next time */ }
+    };
+    window.addEventListener("focus", look);
+    document.addEventListener("visibilitychange", look);
+    return () => { window.removeEventListener("focus", look); document.removeEventListener("visibilitychange", look); };
+  }, [who, token, st?.accepted]); // eslint-disable-line react-hooks/exhaustive-deps
   const doSignIn = () => act(async () => { const t = await signIn(who); setToken(t); setKyc(await getInvestor(t)); }, 3);
   const idMissing = ID_FIELDS.filter(([k]) => kyc?.fields?.[k]);
   const canSendId = idMissing.length > 0 && idMissing.every(([k]) => (idForm[k] || "").trim());
@@ -438,7 +449,9 @@ export function InvestFlow({ compact = false }) {
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 12, padding: "8px 14px", borderRadius: 9999, fontSize: 13, fontWeight: 600, lineHeight: 1.3,
                     background: "rgba(212,207,90,0.12)", border: "1px solid rgba(212,207,90,0.35)", color: accent }}>
                     <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
-                    Sent. The trust checks your details, usually within two working days.
+                    {kyc.status === "ACCEPTED"
+                      ? "Accepted. Your investment opens once the trust's signers add you on Stellar."
+                      : "Sent. The trust checks your details, usually within two working days."}
                     <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
                   </span>)}
           {/* Pending until the trust accepts the identity check and opens the account with its first XLM. */}
