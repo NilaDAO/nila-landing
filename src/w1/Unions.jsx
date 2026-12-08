@@ -116,10 +116,10 @@ export default function Unions({ onBack }) {
                         backgroundImage: "linear-gradient(rgba(255,255,255,0.75) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.75) 1px, transparent 1px)" }} />
           <div style={{ position: "relative" }}>
             <PageNav mobile={mobile} />
-            <header style={{ maxWidth: 1152, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
+            <header style={{ maxWidth: 1248, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
               <span style={label}>Step 1 · Your mix</span>
               {/* NEW */}
-              <h1 style={{ margin: 0, fontSize: mobile ? 36 : 48, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Earn by guaranteeing agri services.</h1>
+              <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Earn by guaranteeing agri services.</h1>
               <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Pick a fund and set your risk. A fund spreads your guarantee over farmers’ unions in Tamil Nadu.</p>
             </header>
           </div>
@@ -129,7 +129,7 @@ export default function Unions({ onBack }) {
         <main style={{ padding: mobile ? "0 16px 64px" : "0 48px 96px" }}>
           <div style={{ maxWidth: 1152, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
             <div style={{ flex: "999 1 600px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Pick a fund</h2>
+              <h2 style={{ margin: 0, fontSize: mobile ? 24 : 32, fontWeight: 700, lineHeight: 1.2 }}>Pick a fund</h2>
               <section aria-label="Funds" style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 12 }}>
                 {FUNDS.map((x) => (
                   <button key={x.k} onClick={() => setFund(x.k)} aria-pressed={fund === x.k}
@@ -141,14 +141,14 @@ export default function Unions({ onBack }) {
                 ))}
               </section>
 
-              <h2 style={{ margin: "8px 0 0", fontSize: 20, fontWeight: 700 }}>Set your risk</h2>
+              <h2 style={{ margin: "8px 0 0", fontSize: mobile ? 24 : 32, fontWeight: 700, lineHeight: 1.2 }}>Set your risk</h2>
               <section style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
                 {RISKS.map(([k, l]) => <button key={k} onClick={() => setRisk(k)} style={chip(risk === k)}>{l}</button>)}
                 <span style={{ fontSize: 14, color: muted, marginLeft: 8 }}>{cap < 1 ? `At most ${cap * 100}% in one union.` : "One union may take it all."}</span>
               </section>
 
               <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <h2 style={{ margin: "8px 0 0", fontSize: 20, fontWeight: 700 }}>The unions in {f.name}</h2>
+                <h2 style={{ margin: "8px 0 0", fontSize: mobile ? 24 : 32, fontWeight: 700, lineHeight: 1.2 }}>The unions in {f.name}</h2>
                 <style>{HOVER}</style>
                 {UNIONS.map((u, j) => <UnionCard key={u.id} u={u} share={shares[j]} mobile={mobile} />)}
               </section>

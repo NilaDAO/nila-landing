@@ -143,7 +143,7 @@ export default function Invest() {
     {mobile && menu && <MobileMenu onClose={() => setMenu(false)} />}
     <main style={{ color: ink, fontSize: 16, lineHeight: 1.5, padding: mobile ? "32px 16px 64px" : "48px 16px 96px" }}>
       <div style={{ maxWidth: 520, margin: "0 auto" }}>
-        <h1 style={{ margin: 0, fontSize: mobile ? 36 : 48, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Invest</h1>
+        <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Invest</h1>
 
         {/* 1 · Your wallets */}
         <section style={box}>
