@@ -82,6 +82,32 @@ const evmWalletName = () => {
   const e = window.ethereum || {};
   return e.isRabby ? "Rabby" : e.isCoinbaseWallet ? "Coinbase Wallet" : e.isBraveWallet ? "Brave Wallet" : e.isMetaMask ? "MetaMask" : "EVM wallet";
 };
+// 8 Dec: while Circle confirms a burn, a ring fills over 20 minutes with the time since the send inside.
+const RING_MS = 20 * 60_000;
+function burnStart(h) {
+  try { const v = Number(localStorage.getItem(`nila.burn.${h}`)); if (v) return v; localStorage.setItem(`nila.burn.${h}`, String(Date.now())); } catch { /* now */ }
+  return Date.now();
+}
+function Waiting({ since, from }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const ms = Math.max(0, now - since);
+  const f = Math.min(1, ms / RING_MS);
+  const r = 34, c = 2 * Math.PI * r;
+  const mm = Math.floor(ms / 60_000), ss = Math.floor((ms % 60_000) / 1000);
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
+      <svg width="84" height="84" viewBox="0 0 84 84" style={{ flexShrink: 0 }} aria-label={`${mm} minutes ${ss} seconds since the send`}>
+        <circle cx="42" cy="42" r={r} fill="none" stroke={line} strokeWidth="6" />
+        <circle cx="42" cy="42" r={r} fill="none" stroke={accent} strokeWidth="6" strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - f)} transform="rotate(-90 42 42)" style={{ transition: "stroke-dashoffset 1s linear" }} />
+        <text x="42" y="47" textAnchor="middle" fill={ink} fontSize="15" fontWeight="600" fontFamily="inherit">{mm}:{String(ss).padStart(2, "0")}</text>
+      </svg>
+      <span style={{ color: quiet, fontSize: 14, lineHeight: 1.5 }}>Sent from {from}. Circle confirms the transfer, usually within 20 minutes.</span>
+    </div>
+  );
+}
+
 const link = { display: "block", marginTop: 10, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" };
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
@@ -189,6 +215,7 @@ export function InvestFlow({ compact = false }) {
   const canBurn = evm && who && trust === true && !burnHash && units6 > 0n && units6 <= evm.balance;
   const doBurn = () => act(async () => {
     const h = await burn(units6, who, setStep, chain);
+    try { localStorage.setItem(`nila.burn.${h}`, String(Date.now())); } catch { /* the ring starts at reload */ }
     setBurnHash(h); setLink(h, chain);
   }, 2);
   const doReceive = () => act(async () => {
@@ -299,7 +326,7 @@ export function InvestFlow({ compact = false }) {
                 </>
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && <p style={note}>Burned on {CHAINS[chain].name}. Circle confirms the transfer, usually within 20 minutes.</p>}
+              {burnHash && !arrived && !att && <Waiting since={burnStart(burnHash)} from={CHAINS[chain].name} />}
               {burnHash && att && !arrived && (
                 <>
                   <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
