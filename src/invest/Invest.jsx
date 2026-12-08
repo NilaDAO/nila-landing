@@ -434,7 +434,13 @@ export function InvestFlow({ compact = false }) {
                   <button type="button" disabled={busy || !canSendId} style={btn(!busy && canSendId)} onClick={doSendId}>Send for review</button>
                 </>
               )
-                : <p style={note}>Sent. The trust checks your details, usually within two working days.</p>}
+                : (/* 8 Dec: the wait as a chip, as the wallet line */
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginTop: 12, padding: "8px 14px", borderRadius: 9999, fontSize: 13, fontWeight: 600, lineHeight: 1.3,
+                    background: "rgba(212,207,90,0.12)", border: "1px solid rgba(212,207,90,0.35)", color: accent }}>
+                    <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
+                    Sent. The trust checks your details, usually within two working days.
+                    <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
+                  </span>)}
           {/* Pending until the trust accepts the identity check and opens the account with its first XLM. */}
           {trust === "unopened" && (
             <p style={{ ...note, display: "flex", alignItems: "center", gap: 8 }}>
