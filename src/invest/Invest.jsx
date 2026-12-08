@@ -231,7 +231,6 @@ export function InvestFlow({ compact = false }) {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8 }}>
               <button type="button" title="Connect another account" disabled={busy} onClick={() => act(() => wallet.connect(), 1)}
                 style={{ ...link, marginTop: 0, color: ink, textDecoration: "none" }}>{wallet.name || "Stellar"}: {short(who)}</button>
-              <button type="button" onClick={wallet.disconnect} style={{ ...link, marginTop: 0 }}>Disconnect</button>
             </div>
           ) : (<>
           {/* Step 1 (8 Dec, executive): connect a Stellar wallet, or let the trust sponsor one. Sponsored = MetaMask makes
@@ -253,6 +252,8 @@ export function InvestFlow({ compact = false }) {
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
         <Step n={2} status={at_ === 2 && <Status busy={busy} step={step} err={err} />} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))}
+              tag={evm && <button type="button" title="Connect another account" disabled={busy} onClick={() => act(async () => { await disconnectEvm(); setEvm(await connectEvm(chain)); }, 2)}
+                style={{ ...link, marginTop: 0, color: ink, textDecoration: "none" }}>{evmWalletName()}: {short(evm.address)}</button>}
               done={stellarUsdc != null && `${usdc(stellarUsdc)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
@@ -287,14 +288,6 @@ export function InvestFlow({ compact = false }) {
               </>
               )}
               {!evm && <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
-              {/* 8 Dec: the EVM account as the Stellar one on step 1: the wallet's name, the address, Disconnect. */}
-              {evm && (
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 12 }}>
-                  <button type="button" title="Connect another account" disabled={busy} onClick={() => act(async () => { await disconnectEvm(); setEvm(await connectEvm(chain)); }, 2)}
-                    style={{ ...link, marginTop: 0, color: ink, textDecoration: "none" }}>{evmWalletName()}: {short(evm.address)}</button>
-                  <button type="button" onClick={() => { disconnectEvm(); setEvm(null); }} style={{ ...link, marginTop: 0 }}>Disconnect</button>
-                </div>
-              )}
               {evm && !burnHash && !arrived && (
                 <>
                   <label style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
