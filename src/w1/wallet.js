@@ -7,14 +7,12 @@ import { SENIOR, USDC, addr, connect, connectWith, read } from "../senior/chain"
 const KEY = "nila.wallet.stellar";
 const EVT = "nila-wallet";
 /** MetaMask connected but gave no Stellar account (the kit's "No address selected", 8 Dec): the invest steps open on
- *  the trust's offer to prepare one. Kept for this tab so a step opened later starts there too. */
+ *  step 1, where MetaMask can create one. */
 export const NO_STELLAR = "nila-no-stellar";
 const noStellarSeen = (e) => {
   if (!String(e?.message || e || "").includes("No address selected")) return;
-  try { sessionStorage.setItem(NO_STELLAR, "1"); } catch { /* private mode */ }
   window.dispatchEvent(new Event(NO_STELLAR));
 };
-export const sawNoStellar = () => { try { return sessionStorage.getItem(NO_STELLAR) === "1"; } catch { return false; } };
 
 /** Ask every wallet view on the page to read again (after a deposit, a receive, a trustline). */
 export const walletChanged = () => window.dispatchEvent(new Event(EVT));

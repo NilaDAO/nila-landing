@@ -12,7 +12,7 @@ import DFooter from "../w1/desktop/DFooter.jsx";
 import MFooter from "../w1/mobile/MFooter.jsx";
 import ComingSoonChip from "../w1/ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
-import { NO_STELLAR, sawNoStellar, useStellarWallet, walletChanged } from "../w1/wallet.js";
+import { useStellarWallet, walletChanged } from "../w1/wallet.js";
 import { UNIT, addr, i128, load, send, usdc } from "../senior/chain";
 import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
@@ -82,12 +82,6 @@ export function InvestFlow({ compact = false }) {
   const who = wallet.who;
   const [trust, setTrust] = useState(true);
   const [evmAsked, setEvmAsked] = useState(false);
-  const [noStellar, setNoStellar] = useState(sawNoStellar);
-  useEffect(() => {
-    const on = () => setNoStellar(true);
-    window.addEventListener(NO_STELLAR, on);
-    return () => window.removeEventListener(NO_STELLAR, on);
-  }, []);
   const [amount, setAmount] = useState("");
   const [burnHash, setBurnHash] = useState(() => new URLSearchParams(location.search).get("burn"));
   const [att, setAtt] = useState(null);
@@ -181,22 +175,17 @@ export function InvestFlow({ compact = false }) {
           {/* Step 1 (8 Dec, executive): connect a Stellar wallet, or let the trust sponsor one. Sponsored = MetaMask makes
               the Stellar account from its own recovery phrase (EVM connected with it), the trust opens it at the identity
               accept; or she opens one herself and connects it here. */}
-          {!noStellar ? (
-            <>
-              <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
-              <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => setNoStellar(true)}>Let Nila trust sponsor one for you</button>
-            </>
-          ) : (
-            <>
-              <button type="button" style={btn(!busy)} disabled={busy}
-                      onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
-                Connect EVM and create a Stellar wallet on MetaMask
-              </button>
-              <a href="https://www.freighter.app" target="_blank" rel="noreferrer" onClick={() => setNoStellar(false)} style={{ ...link, textAlign: "center" }}>
-                I&apos;ll open one myself
-              </a>
-            </>
-          )}
+          {/* The wallet is always hers: MetaMask makes the Stellar account from its own recovery phrase; the trust only
+              pays the account's opening XLM at the identity accept (8 Dec). */}
+          <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
+          <button type="button" style={btnSide(!busy)} disabled={busy}
+                  onClick={() => act(async () => { if (!evm) setEvm(await connectEvm()); await wallet.connectWith("metamask"); })}>
+            Create a Stellar wallet on MetaMask
+          </button>
+          <p style={{ ...note, textAlign: "center" }}>
+            Nila trust pays its setup. Or{" "}
+            <a href="https://www.freighter.app" target="_blank" rel="noreferrer" style={{ color: quiet, textDecoration: "underline" }}>open one yourself</a>.
+          </p>
         </Step>
 
         {/* Texts approved 8 Dec */}
