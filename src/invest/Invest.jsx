@@ -48,6 +48,31 @@ function setLink(burnHash) {
   history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 
+const note = { color: quiet, fontSize: 14, margin: "8px 0 0" };
+
+/** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
+ *  open = its content, next = its title only, dimmed. */
+function Step({ n, title, state, done, after, compact, children }) {
+  const dot = { width: 22, height: 22, borderRadius: 9999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                fontSize: 12, fontWeight: 700 };
+  const head = (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 24 }}>
+      <span style={{ ...dot, ...(state === "done" ? { background: accent, color: "#121212" } : state === "open" ? { border: `1px solid ${accent}`, color: accent } : { border: "1px solid #334155", color: "#475569" }) }}>
+        {state === "done" ? "✓" : n}
+      </span>
+      <span style={{ ...h2, margin: 0, flex: 1, color: state === "next" ? "#475569" : state === "done" ? quiet : ink }}>{title}</span>
+      {state === "done" && done && <span style={{ fontSize: 14, color: ink }}>{done}</span>}
+    </div>
+  );
+  return (
+    <section style={{ ...boxOf(compact), paddingBottom: compact ? 0 : undefined }}>
+      {head}
+      {state === "done" && after && <div style={{ paddingLeft: 32 }}>{after}</div>}
+      {state === "open" && <div style={{ paddingLeft: 32, animation: "nilaUnfold 350ms cubic-bezier(.2,.7,.2,1) both" }}>{children}</div>}
+    </section>
+  );
+}
+
 /** The four steps: wallets, identity check, USDC to Stellar, the deposit. `compact`: inside the pool card on /unions
  *  (8 Dec), the steps divided by lines instead of cards of their own. */
 export function InvestFlow({ compact = false }) {
@@ -88,7 +113,6 @@ export function InvestFlow({ compact = false }) {
   };
   const refresh = (a = who) => { walletChanged(); return load(a).then(setSt); };   // the header pill reads again too
 
-  const showMove = !!(evm || burnHash || arrived);
   const doEvm = () => act(async () => setEvm(await connectEvm()));
   const doStellar = () => act(async () => { await wallet.connect(); });
   // Whenever the account changes (here or in the header): its trustline, the pool, and a sign-in kept in this tab.
@@ -132,110 +156,98 @@ export function InvestFlow({ compact = false }) {
 
   return (
     <div style={{ color: ink, fontSize: 16, lineHeight: 1.5 }}>
-        {/* 1 · Your wallets */}
-        <section style={boxOf(compact)}>
-          <h2 style={h2}>1 · Your wallets</h2>
-          {/* Stellar is the one that counts; an EVM wallet only to bring USDC from Polygon (8 Dec: optional). */}
-          {who
-            ? <p style={{ margin: "8px 0 0" }}>Stellar: {short(who)}</p>
-            : <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>}
-          {/* The EVM side opens only on request (8 Dec): most investors may hold USDC on Stellar already. */}
-          {evm
-            ? <p style={{ margin: "8px 0 0" }}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
-            : !evmAsked
-              ? <button type="button" onClick={() => setEvmAsked(true)}
-                        style={{ marginTop: 12, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" }}>
-                  I have USDC in an Ethereum wallet
-                </button>
-              : <>
-                  <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>
-                  {/* An Ethereum user rarely has a Stellar wallet: MetaMask makes one from the same recovery phrase. */}
-                  {!who && <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => act(() => wallet.connectWith("metamask"))}>Use MetaMask for Stellar</button>}
-                </>}
-          {(evmAsked || evm) && (
-            <p style={{ color: quiet, fontSize: 14 }}>
-              Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.
-            </p>
-          )}
+        <style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
+        {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
+            show their title only. */}
+        <Step n={1} title="Your Stellar wallet" state={who ? "done" : "open"} done={who && short(who)} compact={compact}>
+          <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
+          {/* An Ethereum user rarely has a Stellar wallet: MetaMask makes one from the same recovery phrase. */}
+          <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => act(() => wallet.connectWith("metamask"))}>Use MetaMask for Stellar</button>
+        </Step>
+
+        {/* Texts approved 8 Dec */}
+        <Step n={2} title="Identity check" state={st?.accepted ? "done" : who ? "open" : "next"} done="Accepted" compact={compact}>
+          <p style={note}>
+            The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
+            (anchor.nila.land) and stay there. Only a fingerprint of the record goes on chain.
+          </p>
+          {!kyc ? <button type="button" style={btn(!busy)} disabled={busy} onClick={doSignIn}>Sign in with your Stellar wallet</button>
+            : kyc.status === "REJECTED" ? <p>Not accepted: {kyc.message || "—"}. Write to info@nila.land.</p>
+              : idMissing.length ? (
+                <>
+                  {kyc.message && <p style={{ color: accent }}>{kyc.message}</p>}
+                  {idMissing.map(([k, label, type]) => (
+                    <label key={k} style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
+                      {label}
+                      <input type={type} value={idForm[k] || ""} onChange={(e) => setIdForm({ ...idForm, [k]: e.target.value })} style={field} />
+                    </label>
+                  ))}
+                  <button type="button" disabled={busy || !canSendId} style={btn(!busy && canSendId)} onClick={doSendId}>Send for review</button>
+                </>
+              )
+                : <p style={note}>Sent. The trust checks your details, usually within two working days.</p>}
           {/* Pending until the trust accepts the identity check and opens the account with its first XLM. */}
-          {who && trust === "unopened" && (
-            <p style={{ color: quiet, fontSize: 14, display: "flex", alignItems: "center", gap: 8 }}>
+          {trust === "unopened" && (
+            <p style={{ ...note, display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
               {kyc?.status === "ACCEPTED" ? "The trust is opening your Stellar account…" : "The trust opens your Stellar account once your identity check is accepted."}
               <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
             </p>
           )}
-          {who && trust === false && (
+        </Step>
+
+        {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
+        <Step n={3} title="Move USDC to Stellar" state={!st?.accepted ? "next" : trust === true && !evmAsked && !evm && !burnHash ? "done" : "open"}
+              done={st && `${usdc(st.balance)} USDC`} compact={compact}
+              after={<button type="button" onClick={() => setEvmAsked(true)}
+                             style={{ marginTop: 6, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" }}>
+                       I have USDC in an Ethereum wallet
+                     </button>}>
+          {trust === "unopened" && (
+            <p style={{ ...note, display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
+              The trust is opening your Stellar account…
+            </p>
+          )}
+          {trust === false && (
             <>
-              {/* NEW: a classic account needs a USDC trustline before Circle's forwarder can pay it. */}
-              <p style={{ color: quiet, fontSize: 14 }}>Your Stellar account does not hold USDC yet. Add it once, then send.</p>
+              <p style={note}>Your Stellar account does not hold USDC yet. Add it once, then send.</p>
               <button type="button" style={btn(!busy)} disabled={busy} onClick={doTrust}>Add USDC to my Stellar account</button>
             </>
           )}
-        </section>
-
-        {/* 2 · Identity check (texts approved 8 Dec) */}
-        <section style={boxOf(compact)}>
-          <h2 style={h2}>2 · Identity check</h2>
-          <p style={{ color: quiet, fontSize: 14 }}>
-            The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
-            (anchor.nila.land) and stay there. Only a fingerprint of the record goes on chain.
-          </p>
-          {st?.accepted ? <p>Accepted. You can invest.</p>
-            : !who ? null
-              : !kyc ? <button type="button" style={btn(!busy)} disabled={busy} onClick={doSignIn}>Sign in with your Stellar wallet</button>
-                : kyc.status === "REJECTED" ? <p>Not accepted: {kyc.message || "—"}. Write to info@nila.land.</p>
-                  : idMissing.length ? (
-                    <>
-                      {kyc.message && <p style={{ color: accent }}>{kyc.message}</p>}
-                      {idMissing.map(([k, label, type]) => (
-                        <label key={k} style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
-                          {label}
-                          <input type={type} value={idForm[k] || ""} onChange={(e) => setIdForm({ ...idForm, [k]: e.target.value })} style={field} />
-                        </label>
-                      ))}
-                      <button type="button" disabled={busy || !canSendId} style={btn(!busy && canSendId)} onClick={doSendId}>Send for review</button>
-                    </>
-                  )
-                    : <p>Sent. The trust checks your details, usually within two working days.</p>}
-        </section>
-
-        {/* 3 · Move USDC to Stellar: only with an EVM wallet (or a move under way) */}
-        {showMove && (
-        <section style={boxOf(compact)}>
-          <h2 style={h2}>3 · Move USDC to Stellar</h2>
-          {!burnHash && !arrived && (
+          {trust === true && (evmAsked || evm || burnHash) && (
             <>
-              <label style={{ color: quiet, fontSize: 14 }}>
-                Amount (USDC)
-                <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} />
-              </label>
-              <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from Polygon</button>
+              {evm
+                ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
+                : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+              <p style={note}>Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
+              {evm && !burnHash && !arrived && (
+                <>
+                  <label style={{ color: quiet, fontSize: 14 }}>
+                    Amount (USDC)
+                    <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} />
+                  </label>
+                  <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from Polygon</button>
+                </>
+              )}
+              {burnHash && !arrived && <p style={note}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>}
+              {burnHash && att && !arrived && (
+                <>
+                  <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
+                  <p style={note}>Your Stellar wallet signs; this costs a little XLM.</p>
+                </>
+              )}
+              {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
             </>
           )}
-          {burnHash && !att && !arrived && (
-            <p style={{ color: quiet }}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>
-          )}
-          {burnHash && att && !arrived && (
-            <>
-              <p style={{ color: quiet }}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>
-              <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
-              <p style={{ color: quiet, fontSize: 14 }}>Your Stellar wallet signs; this costs a little XLM.</p>
-            </>
-          )}
-          {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
-        </section>
-        )}
+        </Step>
 
-        {/* 4 · Invest in the guarantee pool */}
-        <section style={boxOf(compact)}>
-          <h2 style={h2}>{showMove ? 4 : 3} · Invest in the guarantee pool</h2>
-          {st?.accepted && (
+        <Step n={4} title="Invest in the guarantee pool" state={st?.accepted && trust === true ? "open" : "next"} compact={compact}>
+          {st && (
             <>
-              <div style={{ marginTop: 8 }}>Your investment: {usdc(st.value)} USDC</div>
-              <div style={{ color: quiet }}>Room in the pool: {usdc(st.room)} USDC</div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: quiet }}>Your investment</span><b>{usdc(st.value)} USDC</b></div>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginTop: 4 }}><span style={{ color: quiet }}>Room in the pool</span><b>{usdc(st.room)} USDC</b></div>
               <label style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
-                {/* NEW: the label shows the account's USDC on Stellar. */}
                 USDC ({usdc(st.balance)} in your Stellar account)
                 <input type="number" min="0" step="0.01" value={invest} onChange={(e) => setInvest(e.target.value)} style={field} />
               </label>
@@ -243,12 +255,12 @@ export function InvestFlow({ compact = false }) {
             </>
           )}
           {!compact && (
-            <p style={{ color: quiet, fontSize: 14 }}>
+            <p style={note}>
               The guarantee pool covers the voucher part of a default and earns the guarantee fees on every voucher. To
               take money out, ask 14 days ahead.
             </p>
           )}
-        </section>
+        </Step>
 
         {/* NEW: the wallet steps while a call is on its way. */}
         {busy && (
