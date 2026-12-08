@@ -3,7 +3,7 @@
 // until linked; Meet the unions' "Invest in this mix" opens it. No per-union split (dropped 8 Dec): one pool, one share price.
 // The burn hash stays in the link (?burn=0x…), so a closed tab carries on at "Receive on Stellar".
 // Texts marked NEW were approved 7 Dec; the identity check's 8 Dec.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../w1/w1.css";
 import { W1Ctx } from "../w1/ctx.js";
 import PageNav from "../w1/PageNav.jsx";
@@ -143,6 +143,33 @@ function Waiting({ burn: burnTx, from, onReceive, onLedger, busy, amount }) {
   );
 }
 
+/** A burst of confetti over the page for about three seconds (8 Dec: the USDC arrived). */
+function Confetti() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const cv = ref.current, cx = cv.getContext("2d");
+    const W = (cv.width = window.innerWidth), H = (cv.height = window.innerHeight);
+    const colours = [accent, "#F1F5F9", "#5EC27A", "#E5735C", "#6AA9F5"];
+    const bits = Array.from({ length: 160 }, () => ({
+      x: W / 2 + (Math.random() - 0.5) * W * 0.3, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
+      w: 6 + Math.random() * 6, h: 4 + Math.random() * 4, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, c: colours[Math.floor(Math.random() * colours.length)],
+    }));
+    let raf, t0 = performance.now();
+    const draw = (t) => {
+      cx.clearRect(0, 0, W, H);
+      const fade = Math.max(0, 1 - (t - t0) / 3000);
+      for (const b of bits) {
+        b.vy += 0.35; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.a += b.va;
+        cx.save(); cx.globalAlpha = fade; cx.translate(b.x, b.y); cx.rotate(b.a); cx.fillStyle = b.c; cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); cx.restore();
+      }
+      if (fade > 0) raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 1000 }} />;
+}
+
 const link = { display: "block", marginTop: 10, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" };
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
@@ -256,14 +283,20 @@ export function InvestFlow({ compact = false }) {
   const doReceive = () => act(async () => {
     // A Ledger cannot sign the receive (too large): a one-time key on this page sends it (receiveRelayed).
     try { await receive(who, att); } catch (e) { if (!tooLarge(e)) throw e; await receiveRelayed(who, att, burnHash, setStep); }
-    setArrived(att.amount); setLink(null);
+    landed(att.amount);
     await refresh();
   }, 2);
   const doReceiveLedger = () => act(async () => {
     await receiveRelayed(who, att, burnHash, setStep);
-    setArrived(att.amount); setLink(null);
+    landed(att.amount);
     await refresh();
   }, 2);
+  // 8 Dec: the USDC is in: confetti, then step 2 folds (done, with the balance) and step 3 opens.
+  const [party, setParty] = useState(false);
+  const landed = (amount) => {
+    setArrived(amount); setLink(null); setParty(true);
+    setTimeout(() => { setBurnHash(null); setAtt(null); setEvm(null); setEvmAsked(false); setArrived(null); setParty(false); setPicked(null); }, 3200);
+  };
   const doTrust = () => act(async () => { await addTrustline(who); setTrust(await hasTrustline(who)); }, 2);
 
   const unitsIn = (() => { try { return BigInt(Math.round(Number(invest) * Number(UNIT))); } catch { return 0n; } })();
@@ -368,7 +401,8 @@ export function InvestFlow({ compact = false }) {
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
               {burnHash && !arrived && <Waiting burn={burnHash} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} onLedger={doReceiveLedger} amount={att?.amount} />}
-              {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
+              {arrived && <p style={{ fontSize: 16, fontWeight: 600, color: accent, textAlign: "center", marginTop: 16 }}>{usdc6(arrived)} USDC arrived in your Stellar account</p>}
+              {party && <Confetti />}
             </>
           )}
         </Step>
