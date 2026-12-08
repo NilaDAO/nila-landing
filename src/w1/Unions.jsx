@@ -92,11 +92,11 @@ export default function Unions({ onBack }) {
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", opacity: 0.04, backgroundSize: "48px 48px",
                         backgroundImage: "linear-gradient(rgba(255,255,255,0.75) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.75) 1px, transparent 1px)" }} />
           <div style={{ position: "relative" }}>
-            <PageNav mobile={mobile} />
+            <PageNav mobile={mobile} wallet />
             <header style={{ maxWidth: 1248, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
               <span style={label}>The guarantee pool</span>
               <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Back operating farmers’ unions.</h1>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Your USDC guarantees the machine vouchers that farmers’ unions in Tamil Nadu give their members. Every investor holds the same share of the same pool.</p>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Your investment guarantees operators and sellers of agri-services a stable payout.</p>
             </header>
           </div>
         </div>

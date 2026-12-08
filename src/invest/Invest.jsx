@@ -12,7 +12,8 @@ import DFooter from "../w1/desktop/DFooter.jsx";
 import MFooter from "../w1/mobile/MFooter.jsx";
 import ComingSoonChip from "../w1/ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
-import { UNIT, addr, connect, i128, load, send, usdc } from "../senior/chain";
+import { useStellarWallet, walletChanged } from "../w1/wallet.js";
+import { UNIT, addr, i128, load, send, usdc } from "../senior/chain";
 import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
 
@@ -59,7 +60,8 @@ export default function Invest() {
   };
   const Footer = mobile ? MFooter : DFooter;
   const [evm, setEvm] = useState(null);            // { address, balance }
-  const [who, setWho] = useState(null);            // Stellar account
+  const wallet = useStellarWallet();               // the Stellar account, shared with the header (w1/wallet.js)
+  const who = wallet.who;
   const [trust, setTrust] = useState(true);
   const [amount, setAmount] = useState("");
   const [burnHash, setBurnHash] = useState(() => new URLSearchParams(location.search).get("burn"));
@@ -96,18 +98,21 @@ export default function Invest() {
     try { await fn(); } catch (e) { setErr(e?.shortMessage || e?.message || String(e)); }
     setBusy(false); setStep("");
   };
-  const refresh = (a = who) => load(a).then(setSt);
+  const refresh = (a = who) => { walletChanged(); return load(a).then(setSt); };   // the header pill reads again too
 
   const doEvm = () => act(async () => setEvm(await connectEvm()));
-  const doStellar = () => act(async () => {
-    const a = await connect();
-    setWho(a);
-    setTrust(await hasTrustline(a));
-    await refresh(a);
-    // A sign-in kept in this tab reads the identity check at once; otherwise it waits for the button.
-    const kept = JSON.parse(sessionStorage.getItem(`nila.invest.sep10.${a}`) || "null");
-    if (kept && kept.exp * 1000 > Date.now() + 60_000) { setToken(kept.token); setKyc(await getInvestor(kept.token)); }
-  });
+  const doStellar = () => act(async () => { await wallet.connect(); });
+  // Whenever the account changes (here or in the header): its trustline, the pool, and a sign-in kept in this tab.
+  useEffect(() => {
+    setToken(null); setKyc(null); setSt(null);
+    if (!who) return;
+    act(async () => {
+      setTrust(await hasTrustline(who));
+      await refresh(who);
+      const kept = JSON.parse(sessionStorage.getItem(`nila.invest.sep10.${who}`) || "null");
+      if (kept && kept.exp * 1000 > Date.now() + 60_000) { setToken(kept.token); setKyc(await getInvestor(kept.token)); }
+    });
+  }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
   const doSignIn = () => act(async () => { const t = await signIn(who); setToken(t); setKyc(await getInvestor(t)); });
   const idMissing = ID_FIELDS.filter(([k]) => kyc?.fields?.[k]);
   const canSendId = idMissing.length > 0 && idMissing.every(([k]) => (idForm[k] || "").trim());
@@ -139,7 +144,7 @@ export default function Invest() {
   return (
     <W1Ctx.Provider value={ctx}>
     <div className="w1" style={{ background: "#0A0A0A", minHeight: "100vh", overflowX: "hidden" }}>
-    <PageNav mobile={mobile} />
+    <PageNav mobile={mobile} wallet />
     {mobile && menu && <MobileMenu onClose={() => setMenu(false)} />}
     <main style={{ color: ink, fontSize: 16, lineHeight: 1.5, padding: mobile ? "32px 16px 64px" : "48px 16px 96px" }}>
       <div style={{ maxWidth: 520, margin: "0 auto" }}>
