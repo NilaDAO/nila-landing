@@ -49,6 +49,7 @@ function setLink(burnHash) {
 }
 
 const note = { color: quiet, fontSize: 14, margin: "8px 0 0" };
+const link = { display: "block", marginTop: 10, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" };
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
  *  open = its content, next = its title only, dimmed. */
@@ -81,6 +82,7 @@ export function InvestFlow({ compact = false }) {
   const who = wallet.who;
   const [trust, setTrust] = useState(true);
   const [evmAsked, setEvmAsked] = useState(false);
+  const [noStellar, setNoStellar] = useState(false);
   const [amount, setAmount] = useState("");
   const [burnHash, setBurnHash] = useState(() => new URLSearchParams(location.search).get("burn"));
   const [att, setAtt] = useState(null);
@@ -161,8 +163,14 @@ export function InvestFlow({ compact = false }) {
             show their title only. */}
         <Step n={1} title="Your Stellar wallet" state={who ? "done" : "open"} done={who && short(who)} compact={compact}>
           <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
-          {/* An Ethereum user rarely has a Stellar wallet: MetaMask makes one from the same recovery phrase. */}
-          <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => act(() => wallet.connectWith("metamask"))}>Use MetaMask for Stellar</button>
+          {/* No Stellar wallet (an Ethereum user): MetaMask makes one from its own recovery phrase; the trust opens it
+              at the identity accept (8 Dec, text by the executive). */}
+          {!noStellar
+            ? <button type="button" onClick={() => setNoStellar(true)} style={link}>I have no Stellar wallet</button>
+            : <>
+                <p style={note}>Nila trust can prepare a Stellar account for you on MetaMask.</p>
+                <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => act(() => wallet.connectWith("metamask"))}>Use MetaMask for Stellar</button>
+              </>}
         </Step>
 
         {/* Texts approved 8 Dec */}
@@ -199,8 +207,7 @@ export function InvestFlow({ compact = false }) {
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
         <Step n={3} title="Move USDC to Stellar" state={!st?.accepted ? "next" : trust === true && !evmAsked && !evm && !burnHash ? "done" : "open"}
               done={st && `${usdc(st.balance)} USDC`} compact={compact}
-              after={<button type="button" onClick={() => setEvmAsked(true)}
-                             style={{ marginTop: 6, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" }}>
+              after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
                      </button>}>
           {trust === "unopened" && (
