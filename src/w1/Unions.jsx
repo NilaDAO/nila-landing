@@ -50,9 +50,9 @@ function UnionCard({ u, mobile }) {
   ] : [];
   return (
     <article className="nl-ucard" style={{ ...card, overflow: "hidden", display: "flex", flexDirection: mobile ? "column" : "row",
-                                           height: mobile ? "auto" : 196 }}>
-      <div style={{ width: mobile ? "100%" : 176, height: mobile ? 120 : "100%", flexShrink: 0, overflow: "hidden" }}>
-        <div className="nl-uimg" style={{ width: "100%", height: "100%", background: u.photo ? `url(${u.photo}) center / cover` : "#1F2733" }} />
+                                           minHeight: mobile ? "auto" : 196 }}>
+      <div style={{ width: mobile ? "100%" : 176, height: mobile ? 120 : "auto", alignSelf: "stretch", position: "relative", flexShrink: 0, overflow: "hidden" }}>
+        <div className="nl-uimg" style={{ position: mobile ? "static" : "absolute", inset: 0, width: "100%", height: "100%", background: u.photo ? `url(${u.photo}) center / cover` : "#1F2733" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0, padding: "14px 18px", display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
@@ -110,7 +110,7 @@ export default function Unions({ onBack }) {
           {/* Above both columns, so the pool card starts level with the first union. */}
           <h2 style={{ ...label, maxWidth: 1152, margin: "0 auto 12px" }}>The unions it guarantees</h2>
           <div style={{ maxWidth: 1152, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
-            <div style={{ flex: "999 1 600px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ ...(mobile ? { flex: "999 1 600px" } : { flex: "none", width: investing ? "calc(50% - 12px)" : "calc(100% - 344px)", transition: "width 450ms cubic-bezier(.2,.7,.2,1)" }), minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
 
               <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                 <style>{HOVER}</style>
@@ -118,7 +118,7 @@ export default function Unions({ onBack }) {
               </section>
             </div>
 
-            <aside style={{ ...card, flex: "1 1 320px", minWidth: 0, position: mobile || investing ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
+            <aside style={{ ...card, ...(mobile ? { flex: "1 1 320px" } : { flex: "none", width: investing ? "calc(50% - 12px)" : 320, transition: "width 450ms cubic-bezier(.2,.7,.2,1)" }), boxSizing: "border-box", minWidth: 0, position: mobile || investing ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
                             boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" }}>
               <span style={label}>The pool</span>
               {/* Once Invest is open the rows fold into one, so the steps fit (8 Dec). */}
@@ -133,7 +133,7 @@ export default function Unions({ onBack }) {
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
               </>)}
-              {investing ? <Suspense fallback={null}><InvestFlow compact /></Suspense> : <button type="button" onClick={() => setInvesting(true)} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", border: 0, cursor: "pointer", fontFamily: "inherit" }}>Invest</button>}
+              {investing ? <Suspense fallback={null}><style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style><div style={{ animation: "nilaUnfold 450ms cubic-bezier(.2,.7,.2,1) both" }}><InvestFlow compact /></div></Suspense> : <button type="button" onClick={() => setInvesting(true)} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", border: 0, cursor: "pointer", fontFamily: "inherit" }}>Invest</button>}
             </aside>
           </div>
         </main>
