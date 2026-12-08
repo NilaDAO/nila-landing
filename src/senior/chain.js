@@ -71,6 +71,14 @@ export async function connect() {
   return address;
 }
 
+/** Connect one wallet without the list (8 Dec: MetaMask, which makes a Stellar account from its own recovery phrase). */
+export async function connectWith(id) {
+  const k = await wallets();
+  k.setWallet(id);
+  const { address } = await k.getAddress();
+  return address;
+}
+
 /** One senior call, signed in the investor's wallet and sent; resolves when it is in a ledger. */
 export const send = (who, fn, args) => sendOp(who, new Contract(SENIOR).call(fn, ...args));
 

@@ -2,7 +2,7 @@
 // nila.land's connect pill): the address is remembered on this browser, its USDC and its guarantee-pool investment
 // read from the chain. Connecting opens the Stellar Wallets Kit list (MetaMask, Freighter/Varial, xBull, …).
 import { useCallback, useEffect, useState } from "react";
-import { SENIOR, USDC, addr, connect, read } from "../senior/chain";
+import { SENIOR, USDC, addr, connect, connectWith, read } from "../senior/chain";
 
 const KEY = "nila.wallet.stellar";
 const EVT = "nila-wallet";
@@ -34,6 +34,7 @@ export function useStellarWallet() {
   return {
     who, view, refresh,
     connect: async () => { const a = await connect(); set(a); return a; },
+    connectWith: async (id) => { const a = await connectWith(id); set(a); return a; },
     disconnect: () => set(null),
   };
 }

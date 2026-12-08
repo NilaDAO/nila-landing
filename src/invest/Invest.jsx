@@ -147,7 +147,11 @@ export function InvestFlow({ compact = false }) {
                         style={{ marginTop: 12, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" }}>
                   I have USDC in an Ethereum wallet
                 </button>
-              : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+              : <>
+                  <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>
+                  {/* An Ethereum user rarely has a Stellar wallet: MetaMask makes one from the same recovery phrase. */}
+                  {!who && <button type="button" style={btnSide(!busy)} disabled={busy} onClick={() => act(() => wallet.connectWith("metamask"))}>Use MetaMask for Stellar</button>}
+                </>}
           {(evmAsked || evm) && (
             <p style={{ color: quiet, fontSize: 14 }}>
               Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.
