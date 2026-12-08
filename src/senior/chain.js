@@ -72,7 +72,8 @@ export async function connect() {
 }
 
 /** The picked wallet's own name (Freighter, MetaMask, …), or null. */
-const walletName = (k) => { try { return k.selectedModule?.productName || null; } catch { return null; } };
+// Freighter is called Valiant now (8 Dec); the kit still names it Freighter.
+const walletName = (k) => { try { const n = k.selectedModule?.productName || null; return n === "Freighter" ? "Valiant" : n; } catch { return null; } };
 
 /** Connect one wallet without the list (8 Dec: MetaMask, which makes a Stellar account from its own recovery phrase). */
 export async function connectWith(id) {

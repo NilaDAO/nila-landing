@@ -65,6 +65,12 @@ export async function connectEvm(key = "polygon") {
   return { address: a, chain: key, balance: await new EvmContract(c.usdc, ERC20, p).balanceOf(a) };
 }
 
+/** Lets go of the EVM account (8 Dec), so the next connect asks which account: MetaMask revokes the page's permission;
+ *  a wallet without wallet_revokePermissions simply asks again. */
+export async function disconnectEvm() {
+  try { await window.ethereum?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }); } catch { /* not supported */ }
+}
+
 /** Burns `units` (6 decimals) on chain `key` for `recipient` (G… or C…); resolves with the burn tx hash. */
 export async function burn(units, recipient, onStep = () => {}, key = "polygon") {
   const c = CHAINS[key];

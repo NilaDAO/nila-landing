@@ -14,7 +14,7 @@ import ComingSoonChip from "../w1/ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
 import { useStellarWallet, walletChanged } from "../w1/wallet.js";
 import { UNIT, addr, i128, load, send, usdc } from "../senior/chain";
-import { CHAINS, addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
+import { CHAINS, addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6, disconnectEvm } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
 
 // The identity check (texts approved 8 Dec): SEP-9 names as the anchor stores them.
@@ -238,7 +238,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={2} status={at_ === 2 && <Status busy={busy} step={step} err={err} />} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))} tag={evm && short(evm.address)}
+        <Step n={2} status={at_ === 2 && <Status busy={busy} step={step} err={err} />} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))} tag={evm && <>{short(evm.address)} <button type="button" onClick={() => { disconnectEvm(); setEvm(null); }} style={{ ...link, marginLeft: 8 }}>Disconnect</button></>}
               done={stellarUsdc != null && `${usdc(stellarUsdc)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
