@@ -49,10 +49,21 @@ const note = { color: quiet, fontSize: 14, margin: "8px 0 0" };
 
 /** The wallet line while an action waits, or its error, shown in the step it belongs to. */
 function Status({ busy, step, err }) {
+  // A callout chip (8 Dec): yellow with a pulsing dot while the wallet is asked, red for an error.
+  const chip = { display: "inline-flex", alignItems: "center", gap: 8, marginTop: 12, padding: "8px 14px", borderRadius: 9999,
+                 fontSize: 13, fontWeight: 600, lineHeight: 1.3 };
   if (busy) {
-    return <p style={note}>{step === "approve" ? "Allow the USDC in your EVM wallet…" : step === "burn" ? "Confirm the send in your EVM wallet…" : "Confirm in your wallet…"}</p>;
+    return (
+      <span style={{ ...chip, background: "rgba(212,207,90,0.12)", border: "1px solid rgba(212,207,90,0.35)", color: accent }}>
+        <span style={{ width: 8, height: 8, borderRadius: 9999, background: accent, flexShrink: 0, animation: "nilaPulse 1.4s ease-in-out infinite" }} />
+        {step === "approve" ? "Allow the USDC in your EVM wallet…" : step === "burn" ? "Confirm the send in your EVM wallet…" : "Confirm in your wallet…"}
+        <style>{"@keyframes nilaPulse{0%,100%{opacity:.3}50%{opacity:1}}"}</style>
+      </span>
+    );
   }
-  return err ? <p style={{ ...note, color: "#E5735C" }}>{err}</p> : null;
+  return err ? (
+    <span style={{ ...chip, borderRadius: 14, background: "rgba(229,115,92,0.12)", border: "1px solid rgba(229,115,92,0.35)", color: "#E5735C" }}>{err}</span>
+  ) : null;
 }
 const link = { display: "block", marginTop: 10, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" };
 
