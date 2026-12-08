@@ -4,6 +4,14 @@
 // The burn hash stays in the link (?burn=0x…), so a closed tab carries on at "Receive on Stellar".
 // Texts marked NEW were approved 7 Dec; the identity check's 8 Dec.
 import { useEffect, useState } from "react";
+import "../w1/w1.css";
+import { W1Ctx } from "../w1/ctx.js";
+import PageNav from "../w1/PageNav.jsx";
+import MobileMenu from "../w1/MobileMenu.jsx";
+import DFooter from "../w1/desktop/DFooter.jsx";
+import MFooter from "../w1/mobile/MFooter.jsx";
+import ComingSoonChip from "../w1/ComingSoonChip.jsx";
+import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
 import { UNIT, addr, connect, i128, load, send, usdc } from "../senior/chain";
 import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
@@ -18,15 +26,17 @@ const ID_FIELDS = [
   ["source_of_funds", "Where the money comes from", "text"],
 ];
 
-const ink = "#F2EFE8", quiet = "#9A968E", line = "#2A2926", accent = "#E8B44C";
-const box = { border: `1px solid ${line}`, borderRadius: 12, padding: 16, marginTop: 16 };
+// The W1 look of the other nila.land pages (Meet the unions, w1.css tokens): Inter, the same sizes and colours.
+const ink = "#F1F5F9", quiet = "#94A3B8", line = "#1F2733", accent = "#D4CF5A";
+const box = { border: `1px solid ${line}`, borderRadius: 24, background: "#121212", padding: 24, marginTop: 16,
+  boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" };
 const btn = (on = true) => ({
-  width: "100%", padding: "14px 16px", marginTop: 12, borderRadius: 10, border: 0, fontSize: 16, fontWeight: 600,
-  background: on ? accent : line, color: on ? "#0A0A0A" : quiet, cursor: on ? "pointer" : "default",
+  width: "100%", height: 48, padding: "0 16px", marginTop: 12, borderRadius: 16, border: 0, fontSize: 16, fontWeight: 700,
+  fontFamily: "inherit", background: on ? accent : line, color: on ? "#121212" : quiet, cursor: on ? "pointer" : "default",
 });
-const field = { display: "block", width: "100%", boxSizing: "border-box", marginTop: 6, padding: 12, borderRadius: 10,
-  border: `1px solid ${line}`, background: "#141413", color: ink, fontSize: 16 };
-const h2 = { fontSize: 18, margin: "0 0 4px" };
+const field = { display: "block", width: "100%", boxSizing: "border-box", marginTop: 6, height: 44, padding: "0 12px", borderRadius: 12,
+  border: `1px solid ${line}`, background: "#0A0A0A", color: ink, fontSize: 16, fontFamily: "inherit", colorScheme: "dark" };
+const h2 = { fontSize: 20, fontWeight: 700, margin: "0 0 4px" };
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 function setLink(burnHash) {
@@ -36,6 +46,18 @@ function setLink(burnHash) {
 }
 
 export default function Invest() {
+  // The site's frame (nav, menu, footer) as Meet the unions.
+  const mobile = useIsMobile();
+  const [menu, setMenu] = useState(false);
+  const [soon, comingSoon] = useComingSoon();
+  const ctx = {
+    openUnions: () => { window.location.href = homeHref("/unions"); },
+    toggleMenu: () => setMenu((v) => !v),
+    closeNews: () => {},
+    comingSoon: () => { setMenu(false); comingSoon(); },
+    back: null,
+  };
+  const Footer = mobile ? MFooter : DFooter;
   const [evm, setEvm] = useState(null);            // { address, balance }
   const [who, setWho] = useState(null);            // Stellar account
   const [trust, setTrust] = useState(true);
@@ -115,9 +137,13 @@ export default function Invest() {
   });
 
   return (
-    <main style={{ minHeight: "100vh", color: ink, font: "16px/1.5 system-ui, sans-serif", padding: "48px 16px" }}>
+    <W1Ctx.Provider value={ctx}>
+    <div className="w1" style={{ background: "#0A0A0A", minHeight: "100vh", overflowX: "hidden" }}>
+    <PageNav mobile={mobile} />
+    {mobile && menu && <MobileMenu onClose={() => setMenu(false)} />}
+    <main style={{ color: ink, fontSize: 16, lineHeight: 1.5, padding: mobile ? "32px 16px 64px" : "48px 16px 96px" }}>
       <div style={{ maxWidth: 520, margin: "0 auto" }}>
-        <h1 style={{ fontSize: 28, margin: 0 }}>Invest</h1>
+        <h1 style={{ margin: 0, fontSize: mobile ? 36 : 48, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em" }}>Invest</h1>
 
         {/* 1 · Your wallets */}
         <section style={box}>
@@ -223,5 +249,9 @@ export default function Invest() {
         {err && <p style={{ color: "#E5735C" }}>{err}</p>}
       </div>
     </main>
+    <Footer />
+    <ComingSoonChip on={soon} />
+    </div>
+    </W1Ctx.Provider>
   );
 }
