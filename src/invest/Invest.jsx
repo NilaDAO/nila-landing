@@ -88,13 +88,26 @@ function burnStart(h) {
   try { const v = Number(localStorage.getItem(`nila.burn.${h}`)); if (v) return v; localStorage.setItem(`nila.burn.${h}`, String(Date.now())); } catch { /* now */ }
   return Date.now();
 }
-function Waiting({ since, from }) {
+function Waiting({ since, from, onReceive, busy }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
   const ms = Math.max(0, now - since);
   const f = Math.min(1, ms / RING_MS);
   const r = 34, c = 2 * Math.PI * r;
   const mm = Math.floor(ms / 60_000), ss = Math.floor((ms % 60_000) / 1000);
+  // Confirmed (8 Dec): the ring full, the timer gives way to the Receive button.
+  if (onReceive) return (
+    <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
+      <div style={{ position: "relative", width: 84, height: 84, flexShrink: 0 }}>
+        <svg width="84" height="84" viewBox="0 0 84 84" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
+          <circle cx="42" cy="42" r={r} fill="none" stroke={accent} strokeWidth="6" />
+        </svg>
+        <button type="button" disabled={busy} onClick={onReceive} style={{ position: "absolute", inset: 11, borderRadius: "50%", border: 0,
+          background: busy ? line : accent, color: busy ? quiet : "#0B0F14", fontSize: 13, fontWeight: 700, fontFamily: "inherit", cursor: busy ? "default" : "pointer" }}>Receive</button>
+      </div>
+      <span style={{ color: quiet, fontSize: 14, lineHeight: 1.5 }}>Circle confirmed the transfer. Receive it in your Stellar account: your wallet signs, which costs a little XLM.</span>
+    </div>
+  );
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
       <svg width="84" height="84" viewBox="0 0 84 84" style={{ flexShrink: 0 }} aria-label={`${mm} minutes ${ss} seconds since the send`}>
@@ -326,13 +339,7 @@ export function InvestFlow({ compact = false }) {
                 </>
               )}
               <p style={note}>Your USDC moves from {CHAINS[chain].name} to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
-              {burnHash && !arrived && !att && <Waiting since={burnStart(burnHash)} from={CHAINS[chain].name} />}
-              {burnHash && att && !arrived && (
-                <>
-                  <button type="button" disabled={busy || !who} style={btn(!busy && !!who)} onClick={doReceive}>Receive on Stellar</button>
-                  <p style={note}>Your Stellar wallet signs; this costs a little XLM.</p>
-                </>
-              )}
+              {burnHash && !arrived && <Waiting since={burnStart(burnHash)} from={CHAINS[chain].name} busy={busy || !who} onReceive={att ? doReceive : null} />}
               {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
             </>
           )}
