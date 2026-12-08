@@ -77,6 +77,11 @@ function Status({ busy, step, err }) {
     <span style={{ ...chip, borderRadius: 14, background: "rgba(229,115,92,0.12)", border: "1px solid rgba(229,115,92,0.35)", color: "#E5735C" }}>{err}</span>
   ) : null;
 }
+/** The injected EVM wallet's name, from the flags wallets set on window.ethereum. */
+const evmWalletName = () => {
+  const e = window.ethereum || {};
+  return e.isRabby ? "Rabby" : e.isCoinbaseWallet ? "Coinbase Wallet" : e.isBraveWallet ? "Brave Wallet" : e.isMetaMask ? "MetaMask" : "EVM wallet";
+};
 const link = { display: "block", marginTop: 10, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" };
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
@@ -224,7 +229,8 @@ export function InvestFlow({ compact = false }) {
           {/* Connected (a tap back on step 1): the account and Disconnect only. */}
           {who ? (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8 }}>
-              <span style={{ fontSize: 14 }}>{wallet.name || "Stellar"}: {short(who)}</span>
+              <button type="button" title="Connect another account" disabled={busy} onClick={() => act(() => wallet.connect(), 1)}
+                style={{ ...link, marginTop: 0, color: ink, textDecoration: "none" }}>{wallet.name || "Stellar"}: {short(who)}</button>
               <button type="button" onClick={wallet.disconnect} style={{ ...link, marginTop: 0 }}>Disconnect</button>
             </div>
           ) : (<>
@@ -246,7 +252,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={2} status={at_ === 2 && <Status busy={busy} step={step} err={err} />} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))} tag={evm && <>{short(evm.address)} <button type="button" onClick={() => { disconnectEvm(); setEvm(null); }} style={{ ...link, marginLeft: 8 }}>Disconnect</button></>}
+        <Step n={2} status={at_ === 2 && <Status busy={busy} step={step} err={err} />} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))}
               done={stellarUsdc != null && `${usdc(stellarUsdc)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
@@ -281,6 +287,14 @@ export function InvestFlow({ compact = false }) {
               </>
               )}
               {!evm && <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+              {/* 8 Dec: the EVM account as the Stellar one on step 1: the wallet's name, the address, Disconnect. */}
+              {evm && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 12 }}>
+                  <button type="button" title="Connect another account" disabled={busy} onClick={() => act(async () => { await disconnectEvm(); setEvm(await connectEvm(chain)); }, 2)}
+                    style={{ ...link, marginTop: 0, color: ink, textDecoration: "none" }}>{evmWalletName()}: {short(evm.address)}</button>
+                  <button type="button" onClick={() => { disconnectEvm(); setEvm(null); }} style={{ ...link, marginTop: 0 }}>Disconnect</button>
+                </div>
+              )}
               {evm && !burnHash && !arrived && (
                 <>
                   <label style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
