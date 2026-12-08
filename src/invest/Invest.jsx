@@ -53,7 +53,7 @@ const link = { display: "block", marginTop: 10, padding: 0, border: 0, backgroun
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
  *  open = its content, next = its title only, dimmed. */
-function Step({ n, title, state, done, after, onPick, compact, children }) {
+function Step({ n, title, state, done, tag, after, onPick, compact, children }) {
   const dot = { width: 22, height: 22, borderRadius: 9999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
                 fontSize: 12, fontWeight: 700 };
   const head = (
@@ -62,7 +62,8 @@ function Step({ n, title, state, done, after, onPick, compact, children }) {
         {state === "done" ? "✓" : n}
       </span>
       <span style={{ ...h2, margin: 0, flex: 1, color: state === "next" ? "#475569" : state === "done" ? quiet : ink }}>{title}</span>
-      {state === "done" && done && <span style={{ fontSize: 14, color: ink }}>{done}</span>}
+      {state === "done" && done ? <span style={{ fontSize: 14, color: ink }}>{done}</span>
+        : tag && state === "open" ? <span style={{ fontSize: 14, color: ink }}>{tag}</span> : null}
     </div>
   );
   return (
@@ -200,7 +201,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={2} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))}
+        <Step n={2} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))} tag={evm && short(evm.address)}
               done={stellarUsdc != null && `${usdc(stellarUsdc)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
@@ -220,19 +221,17 @@ export function InvestFlow({ compact = false }) {
           {/* No USDC on Stellar yet: straight to the EVM wallet and Circle's bridge (CCTP). */}
           {trust === true && (bridging || noUsdc) && (
             <>
-              {evm
-                ? <p style={note}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
-                : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
-              <p style={note}>Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
+              {!evm && <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
               {evm && !burnHash && !arrived && (
                 <>
-                  <label style={{ color: quiet, fontSize: 14 }}>
-                    Amount (USDC)
+                  <label style={{ color: quiet, fontSize: 14, display: "block", marginTop: 12 }}>
+                    USDC ({usdc6(evm.balance)} on Polygon)
                     <input type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} style={field} />
                   </label>
                   <button type="button" disabled={busy || !canBurn} style={btn(!busy && canBurn)} onClick={doBurn}>Send from Polygon</button>
                 </>
               )}
+              <p style={note}>Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.</p>
               {burnHash && !arrived && <p style={note}>Burned on Polygon. Circle confirms the transfer, usually within 20 minutes.</p>}
               {burnHash && att && !arrived && (
                 <>
