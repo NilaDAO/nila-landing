@@ -1,8 +1,6 @@
-// Meet the unions in the W1 style (7 Dec; design canvas "Meet the unions — W1 redesign", Step 1 · Your mix). An
-// investor picks a fund (a named mix over the unions) and a risk profile. Every figure
-// comes from the event indexer (unionStats.js). The mix only steers where the guarantee goes (senior.set_split,
-// executive decision 7 Dec): every share earns and loses alike. Invest opens /senior for now.
-// Texts marked NEW wait for the executive's approval.
+// Meet the unions in the W1 style: the one senior guarantee pool and the unions it guarantees (executive decision 8 Dec:
+// one pool, one share price, no fund or risk choice until per-union pools exist). Every figure comes from the event
+// indexer (unionStats.js). Texts approved 8 Dec.
 import { useState } from "react";
 import "./w1.css";
 import { W1Ctx } from "./ctx.js";
@@ -26,20 +24,10 @@ const UNIONS = [
     story: "A community union of mixed self-help groups, growing mainly paddy, with dairy alongside the fields." },
 ];
 
-// NEW: the fund names and lines.
-const FUNDS = [
-  { k: "index", name: "Index", line: "Spread your investment equally over all unions." },
-  { k: "impact", name: "Impact", line: "Spread your investment over the unions with the most impact." },
-  { k: "uncorrelated", name: "Uncorrelated", line: "Spread your investment over unions with different crops, so one bad season weighs less." },
-];
-const RISKS = [["careful", "Careful", 0.5], ["balanced", "Balanced", 0.7], ["bold", "Bold", 1]];
-
 const inr = (v) => `₹${Math.round(v).toLocaleString("en-IN")}`;
 const muted = "#94A3B8";
 const card = { borderRadius: 24, background: "#121212", border: "1px solid #1F2733" };
 const label = { fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: muted };
-const chip = (on) => ({ height: 36, borderRadius: 9999, padding: "0 14px", cursor: "pointer", fontSize: 14, fontWeight: 700,
-  border: `1px solid ${on ? "#D4CF5A" : "#1F2733"}`, background: on ? "#D4CF5A" : "transparent", color: on ? "#121212" : "#F1F5F9" });
 
 // Hover: the image darkens a little and pans; every card has the same height.
 const HOVER = `
@@ -49,9 +37,9 @@ const HOVER = `
 .nl-ucard:hover .nl-uimg{transform:scale(1.08) translateX(-3%);filter:brightness(.7)}
 `;
 
-function UnionCard({ u, share, mobile }) {
+function UnionCard({ u, mobile }) {
   const { data } = useUnionStats(u.stellar, u.polygon);
-  const facts = !u.stellar ? ["Joining Nila"] : data ? [
+  const facts = !u.stellar ? [] : data ? [
     `${data.agreements} crop agreements since Dec 2025`,
     `${data.titles} land titles`,
     `${inr(data.cashInr + data.polygonInr)} lent`,
@@ -69,9 +57,9 @@ function UnionCard({ u, share, mobile }) {
             <span style={{ fontSize: 18, fontWeight: 700 }}>{u.name}</span>
             <span style={{ fontSize: 14, color: muted }}>{u.place}{u.founded ? ` · founded ${u.founded}` : ""}{u.members ? ` · ${u.members} ${u.women ? "women " : ""}members` : ""}</span>
           </span>
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <span style={{ fontSize: 22, fontWeight: 700 }}>{Math.round(share * 100)}%</span>
-            <span style={{ fontSize: 12, color: muted }}>of your guarantee</span>
+          <span style={{ height: 28, padding: "0 10px", borderRadius: 9999, flexShrink: 0, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center",
+                         ...(u.stellar ? { background: "#D4CF5A", color: "#121212" } : { border: "1px solid #1F2733", color: muted }) }}>
+            {u.stellar ? "Live on Stellar" : "Joining"}
           </span>
         </div>
         {u.story && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{u.story}</p>}
@@ -89,17 +77,6 @@ export default function Unions({ onBack }) {
   const mobile = useIsMobile();
   const [menu, setMenu] = useState(false);
   const [soon, comingSoon] = useComingSoon();
-  const [fund, setFund] = useState("index");
-  const [risk, setRisk] = useState("balanced");
-  // Today only unions on Stellar take a share: every fund is the same until a second union joins.
-  const live = UNIONS.map((u) => (u.stellar ? 1 : 0));
-  const cap = RISKS.find((r) => r[0] === risk)[2];
-  const n = live.reduce((a, b) => a + b, 0) || 1;
-  let shares = live.map((x) => Math.min(x / n, cap));
-  const t = shares.reduce((a, b) => a + b, 0) || 1;
-  shares = shares.map((x) => x / t);
-  const colors = ["#D4CF5A", "#D4A634", muted];
-  const f = FUNDS.find((x) => x.k === fund);
   const ctx = {
     openUnions: () => window.scrollTo({ top: 0, behavior: "smooth" }),
     toggleMenu: () => setMenu((v) => !v),
@@ -117,10 +94,9 @@ export default function Unions({ onBack }) {
           <div style={{ position: "relative" }}>
             <PageNav mobile={mobile} />
             <header style={{ maxWidth: 1248, margin: "0 auto", padding: mobile ? "32px 16px 24px" : "48px 48px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
-              <span style={label}>Step 1 · Your mix</span>
-              {/* NEW */}
-              <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>Select your risk profile.</h1>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Pick a fund and set your risk. A fund spreads your guarantee over farmers’ unions in Tamil Nadu.</p>
+              <span style={label}>The guarantee pool</span>
+              <h1 style={{ margin: 0, fontSize: mobile ? 40 : 64, fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.02em", maxWidth: 760 }}>One pool behind every union.</h1>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: muted, maxWidth: 680 }}>Your USDC guarantees the machine vouchers that farmers’ unions in Tamil Nadu give their members. Every investor holds the same share of the same pool.</p>
             </header>
           </div>
         </div>
@@ -129,49 +105,23 @@ export default function Unions({ onBack }) {
         <main style={{ padding: mobile ? "0 16px 64px" : "0 48px 96px" }}>
           <div style={{ maxWidth: 1152, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
             <div style={{ flex: "999 1 600px", minWidth: 0, display: "flex", flexDirection: "column", gap: 16 }}>
-              <h2 style={{ ...label, margin: 0 }}>Pick a fund</h2>
-              <section aria-label="Funds" style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "repeat(3, minmax(0, 1fr))", gap: 12 }}>
-                {FUNDS.map((x) => (
-                  <button key={x.k} onClick={() => setFund(x.k)} aria-pressed={fund === x.k}
-                          style={{ ...card, borderColor: fund === x.k ? "#D4CF5A" : "#1F2733", padding: 18, textAlign: "left", cursor: "pointer", color: "#F1F5F9",
-                                   display: "flex", flexDirection: "column", gap: 6, fontFamily: "inherit" }}>
-                    <span style={{ fontSize: 18, fontWeight: 700 }}>{x.name}</span>
-                    <span style={{ fontSize: 14, lineHeight: 1.5, color: muted }}>{x.line}</span>
-                  </button>
-                ))}
-              </section>
-
-              <h2 style={{ ...label, margin: "8px 0 0" }}>Set your risk</h2>
-              <section style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                {RISKS.map(([k, l]) => <button key={k} onClick={() => setRisk(k)} style={chip(risk === k)}>{l}</button>)}
-                <span style={{ fontSize: 14, color: muted, marginLeft: 8 }}>{cap < 1 ? `At most ${cap * 100}% in one union.` : "One union may take it all."}</span>
-              </section>
 
               <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                <h2 style={{ ...label, margin: "8px 0 0" }}>The unions in {f.name}</h2>
+                <h2 style={{ ...label, margin: 0 }}>The unions it guarantees</h2>
                 <style>{HOVER}</style>
-                {UNIONS.map((u, j) => <UnionCard key={u.id} u={u} share={shares[j]} mobile={mobile} />)}
+                {UNIONS.map((u) => <UnionCard key={u.id} u={u} mobile={mobile} />)}
               </section>
             </div>
 
             <aside style={{ ...card, flex: "1 1 320px", minWidth: 0, position: mobile ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
                             boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" }}>
-              <span style={label}>Your mix</span>
-              <span style={{ fontSize: 24, fontWeight: 700 }}>{f.name} · {RISKS.find((r) => r[0] === risk)[1]}</span>
-              <div style={{ height: 12, borderRadius: 9999, overflow: "hidden", display: "flex", background: "#1F2733" }}>
-                {shares.map((s, j) => <span key={j} style={{ width: `${s * 100}%`, background: colors[j] }} />)}
-              </div>
-              {UNIONS.map((u, j) => (
-                <div key={u.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
-                  <span style={{ display: "flex", alignItems: "center", gap: 8 }}><span style={{ width: 8, height: 8, borderRadius: 9999, background: colors[j] }} />{u.name}</span>
-                  <b>{Math.round(shares[j] * 100)}%</b>
-                </div>
-              ))}
-              <div style={{ height: 1, background: "#1F2733" }} />
+              <span style={label}>The pool</span>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it covers</span><b style={{ textAlign: "right" }}>The voucher part of a default</b></div>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it earns</span><b style={{ textAlign: "right" }}>The guarantee fee on every voucher</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
-              <a href={homeHref("/invest")} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest in this mix</a>
-              <span style={{ fontSize: 14, color: muted }}>Your mix steers where the guarantee goes. Every share earns and loses alike. Targets, not guaranteed.</span>
+              <a href={homeHref("/invest")} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>Invest</a>
+              <span style={{ fontSize: 14, color: muted }}>One pool, one share price: gains and losses are shared alike. Targets, not guaranteed.</span>
             </aside>
           </div>
         </main>
