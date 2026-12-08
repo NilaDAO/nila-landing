@@ -36,6 +36,7 @@ const btn = (on = true) => ({
   width: "100%", height: 48, padding: "0 16px", marginTop: 12, borderRadius: 16, border: 0, fontSize: 16, fontWeight: 700,
   fontFamily: "inherit", background: on ? accent : line, color: on ? "#121212" : quiet, cursor: on ? "pointer" : "default",
 });
+const btnSide = (on = true) => ({ ...btn(on), background: "transparent", border: `1px solid ${line}`, color: on ? ink : quiet });
 const field = { display: "block", width: "100%", boxSizing: "border-box", marginTop: 6, height: 44, padding: "0 12px", borderRadius: 12,
   border: `1px solid ${line}`, background: "#0A0A0A", color: ink, fontSize: 16, fontFamily: "inherit", colorScheme: "dark" };
 const h2 = { fontSize: 12, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#94A3B8", margin: "0 0 4px" };   // a segment title as on the home page
@@ -86,6 +87,7 @@ export function InvestFlow({ compact = false }) {
   };
   const refresh = (a = who) => { walletChanged(); return load(a).then(setSt); };   // the header pill reads again too
 
+  const showMove = !!(evm || burnHash || arrived);
   const doEvm = () => act(async () => setEvm(await connectEvm()));
   const doStellar = () => act(async () => { await wallet.connect(); });
   // Whenever the account changes (here or in the header): its trustline, the pool, and a sign-in kept in this tab.
@@ -132,14 +134,13 @@ export function InvestFlow({ compact = false }) {
         {/* 1 · Your wallets */}
         <section style={boxOf(compact)}>
           <h2 style={h2}>1 · Your wallets</h2>
-          {evm
-            // NEW: the connected EVM wallet and its USDC.
-            ? <p style={{ margin: "8px 0 0" }}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
-            : <button type="button" style={btn(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
+          {/* Stellar is the one that counts; an EVM wallet only to bring USDC from Polygon (8 Dec: optional). */}
           {who
-            // NEW: the connected Stellar account.
             ? <p style={{ margin: "8px 0 0" }}>Stellar: {short(who)}</p>
             : <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>}
+          {evm
+            ? <p style={{ margin: "8px 0 0" }}>EVM: {short(evm.address)} · {usdc6(evm.balance)} USDC on Polygon</p>
+            : <button type="button" style={btnSide(!busy)} disabled={busy} onClick={doEvm}>Connect EVM wallet</button>}
           <p style={{ color: quiet, fontSize: 14 }}>
             Your USDC moves from Polygon to your own Stellar account by Circle&apos;s CCTP. Nila never holds it on the way.
           </p>
@@ -178,7 +179,8 @@ export function InvestFlow({ compact = false }) {
                     : <p>Sent. The trust checks your details, usually within two working days.</p>}
         </section>
 
-        {/* 3 · Move USDC to Stellar */}
+        {/* 3 · Move USDC to Stellar: only with an EVM wallet (or a move under way) */}
+        {showMove && (
         <section style={boxOf(compact)}>
           <h2 style={h2}>3 · Move USDC to Stellar</h2>
           {!burnHash && !arrived && (
@@ -202,10 +204,11 @@ export function InvestFlow({ compact = false }) {
           )}
           {arrived && <p>Arrived: {usdc6(arrived)} USDC in your Stellar account.</p>}
         </section>
+        )}
 
         {/* 4 · Invest in the guarantee pool */}
         <section style={boxOf(compact)}>
-          <h2 style={h2}>4 · Invest in the guarantee pool</h2>
+          <h2 style={h2}>{showMove ? 4 : 3} · Invest in the guarantee pool</h2>
           {st?.accepted && (
             <>
               <div style={{ marginTop: 8 }}>Your investment: {usdc(st.value)} USDC</div>

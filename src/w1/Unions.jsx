@@ -121,10 +121,18 @@ export default function Unions({ onBack }) {
             <aside style={{ ...card, flex: "1 1 320px", minWidth: 0, position: mobile || investing ? "static" : "sticky", top: 24, padding: 24, display: "flex", flexDirection: "column", gap: 16,
                             boxShadow: "0 12px 10px 0 rgba(0,0,0,0.15), 0 5px 12px 2px rgba(0,0,0,0.06)" }}>
               <span style={label}>The pool</span>
+              {/* Once Invest is open the rows fold into one, so the steps fit (8 Dec). */}
+              {investing ? (
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, whiteSpace: "nowrap" }}>
+                <span><span style={{ color: muted }}>Target a year </span><b>3–5%</b></span>
+                <span><span style={{ color: muted }}>Out </span><b>14 days’ notice</b></span>
+              </div>
+              ) : (<>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it covers</span><b style={{ textAlign: "right" }}>The senior part of a farmer default</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 16, fontSize: 14 }}><span style={{ color: muted, whiteSpace: "nowrap" }}>What it earns</span><b style={{ textAlign: "right" }}>A fee on every service provided</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Target a year</span><b>3–5%</b></div>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: muted }}>Out</span><b>14 days’ notice</b></div>
+              </>)}
               {investing ? <Suspense fallback={null}><InvestFlow compact /></Suspense> : <button type="button" onClick={() => setInvesting(true)} style={{ height: 48, borderRadius: 16, background: "#D4CF5A", color: "#121212", fontSize: 16, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", border: 0, cursor: "pointer", fontFamily: "inherit" }}>Invest</button>}
             </aside>
           </div>
