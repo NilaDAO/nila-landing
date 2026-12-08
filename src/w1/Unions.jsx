@@ -22,9 +22,9 @@ const UNIONS = [
     women: true,
     story: "A woman-only union that has run a ₹2 crore revolving fund since 2002, aligned to the Archdiocese of Pondicherry and Cuddalore." },
   // St Anthony and Kamadeenu: the old app's union texts (unions/data.js, archived), shortened.
-  { id: "ST", name: "St Anthony Union", place: "Irudayampattu", members: 360, photo: "/StAnthony_banner.jpeg",
+  { id: "ST", name: "St Anthony Union", place: "Irudayampattu", members: 360, photo: "/StAnthony_banner.jpg",
     story: "A farmer-led union of mixed self-help groups, growing mainly sugarcane. It farms together and its families support each other." },
-  { id: "KA", name: "Kamadeenu Union", place: "Mozhugampoondi", members: 730, photo: "/Kamadeenu_banner.jpeg",
+  { id: "KA", name: "Kamadeenu Union", place: "Mozhugampoondi", members: 730, photo: "/Kamadeenu_banner.jpg",
     story: "A community union of mixed self-help groups, growing mainly paddy, with dairy alongside the fields." },
 ];
 
