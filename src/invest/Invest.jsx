@@ -1,11 +1,10 @@
 // nila.land/invest (executive decision 7 Dec; texts approved 7 Dec): USDC from Polygon to the investor's own Stellar
 // account by CCTP, then into the senior guarantee pool, all in the browser with the investor's own wallets. Unlisted
-// until linked; Meet the unions' "Invest in this mix" opens it with ?mix=index or ?mix=<union G…>:<bp>,…
+// until linked; Meet the unions' "Invest in this mix" opens it. No per-union split (dropped 8 Dec): one pool, one share price.
 // The burn hash stays in the link (?burn=0x…), so a closed tab carries on at "Receive on Stellar".
 // Texts marked NEW wait for approval.
 import { useEffect, useState } from "react";
-import { Address, xdr } from "@stellar/stellar-sdk";
-import { UNIT, addr, connect, i128, load, read, send, usdc, SENIOR } from "../senior/chain";
+import { UNIT, addr, connect, i128, load, send, usdc } from "../senior/chain";
 import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
 
 const ink = "#F2EFE8", quiet = "#9A968E", line = "#2A2926", accent = "#E8B44C";
@@ -18,22 +17,6 @@ const field = { display: "block", width: "100%", boxSizing: "border-box", margin
   border: `1px solid ${line}`, background: "#141413", color: ink, fontSize: 16 };
 const h2 = { fontSize: 18, margin: "0 0 4px" };
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const UNION_NAMES = { GCDSPDDG6H343Y3E24DOYJNC6CBSCC6GIPJXF6HED4DLLXKCEKKLXEXW: "Mother Theresa Union" };
-
-/** ?mix=index, or union:bp pairs; anything unreadable counts as the index. */
-function mixFromLink() {
-  const m = new URLSearchParams(location.search).get("mix") || "index";
-  if (m === "index") return [];
-  const parts = m.split(",").map((p) => p.split(":")).filter(([u, bp]) => u?.startsWith("G") && Number(bp) > 0)
-    .map(([u, bp]) => ({ union: u, bp: Math.round(Number(bp)) }));
-  return parts.reduce((t, p) => t + p.bp, 0) === 10_000 ? parts : [];
-}
-
-// senior.set_split's Vec<Part>: a contracttype struct is a map with its field names as symbols, in order.
-const partsScVal = (parts) => xdr.ScVal.scvVec(parts.map((p) => xdr.ScVal.scvMap([
-  new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("bp"), val: xdr.ScVal.scvU32(p.bp) }),
-  new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("union"), val: new Address(p.union).toScVal() }),
-])));
 
 function setLink(burnHash) {
   const q = new URLSearchParams(location.search);
@@ -42,7 +25,6 @@ function setLink(burnHash) {
 }
 
 export default function Invest() {
-  const [mix] = useState(mixFromLink);
   const [evm, setEvm] = useState(null);            // { address, balance }
   const [who, setWho] = useState(null);            // Stellar account
   const [trust, setTrust] = useState(true);
@@ -104,18 +86,9 @@ export default function Invest() {
   const canInvest = st?.accepted && unitsIn > 0n && unitsIn <= st.balance;
   const doInvest = () => act(async () => {
     await send(who, "deposit", [addr(who), i128(unitsIn)]);
-    // The mix: only once senior has set_split (the split upgrade); before it, every share counts for the index.
-    if (mix.length) {
-      const can = await read(SENIOR, "split", [addr(who)]).then(() => true, () => false);
-      if (can) await send(who, "set_split", [addr(who), partsScVal(mix)]);
-    }
     setInvest("");
     await refresh();
   });
-
-  const mixLine = mix.length
-    ? mix.map((p) => `${Math.round(p.bp / 100)}% ${UNION_NAMES[p.union] || short(p.union)}`).join(", ")
-    : "Index";
 
   return (
     <main style={{ minHeight: "100vh", color: ink, font: "16px/1.5 system-ui, sans-serif", padding: "48px 16px" }}>
@@ -173,7 +146,6 @@ export default function Invest() {
         {/* 3 · Invest in the guarantee pool */}
         <section style={box}>
           <h2 style={h2}>3 · Invest in the guarantee pool</h2>
-          <p style={{ margin: "8px 0 0" }}>Your mix: {mixLine}</p>
           {st && !st.accepted && (
             <p style={{ color: quiet }}>The trust accepts an investor after an identity check. Write to info@nila.land.</p>
           )}
