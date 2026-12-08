@@ -1,7 +1,7 @@
 // Meet the unions in the W1 style: the one senior guarantee pool and the unions it guarantees (executive decision 8 Dec:
 // one pool, one share price, no fund or risk choice until per-union pools exist). Every figure comes from the event
 // indexer (unionStats.js). Texts approved 8 Dec.
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import "./w1.css";
 import { W1Ctx } from "./ctx.js";
 import PageNav from "./PageNav.jsx";
@@ -11,6 +11,7 @@ import MFooter from "./mobile/MFooter.jsx";
 import ComingSoonChip from "./ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon } from "./util.js";
 import { useUnionStats } from "./unionStats.js";
+import { NO_STELLAR } from "./wallet.js";
 
 // The invest steps open inside the pool card (8 Dec), loaded on the first click (they bring ethers and the wallets).
 const InvestFlow = lazy(() => import("../invest/Invest.jsx").then((m) => ({ default: m.InvestFlow })));
@@ -82,6 +83,12 @@ export default function Unions({ onBack }) {
   const [menu, setMenu] = useState(false);
   const [soon, comingSoon] = useComingSoon();
   const [investing, setInvesting] = useState(false);
+  // The header's connect found MetaMask without a Stellar account: open the steps at the trust's offer.
+  useEffect(() => {
+    const on = () => setInvesting(true);
+    window.addEventListener(NO_STELLAR, on);
+    return () => window.removeEventListener(NO_STELLAR, on);
+  }, []);
   const ctx = {
     openUnions: () => window.scrollTo({ top: 0, behavior: "smooth" }),
     toggleMenu: () => setMenu((v) => !v),

@@ -12,7 +12,7 @@ import DFooter from "../w1/desktop/DFooter.jsx";
 import MFooter from "../w1/mobile/MFooter.jsx";
 import ComingSoonChip from "../w1/ComingSoonChip.jsx";
 import { useIsMobile, useComingSoon, homeHref } from "../w1/util.js";
-import { useStellarWallet, walletChanged } from "../w1/wallet.js";
+import { NO_STELLAR, sawNoStellar, useStellarWallet, walletChanged } from "../w1/wallet.js";
 import { UNIT, addr, i128, load, send, usdc } from "../senior/chain";
 import { addTrustline, attestation, burn, connectEvm, hasTrustline, receive, usdc6 } from "./cctp";
 import { getInvestor, putInvestor, signIn } from "./kyc";
@@ -82,7 +82,12 @@ export function InvestFlow({ compact = false }) {
   const who = wallet.who;
   const [trust, setTrust] = useState(true);
   const [evmAsked, setEvmAsked] = useState(false);
-  const [noStellar, setNoStellar] = useState(false);
+  const [noStellar, setNoStellar] = useState(sawNoStellar);
+  useEffect(() => {
+    const on = () => setNoStellar(true);
+    window.addEventListener(NO_STELLAR, on);
+    return () => window.removeEventListener(NO_STELLAR, on);
+  }, []);
   const [amount, setAmount] = useState("");
   const [burnHash, setBurnHash] = useState(() => new URLSearchParams(location.search).get("burn"));
   const [att, setAtt] = useState(null);
@@ -172,7 +177,7 @@ export function InvestFlow({ compact = false }) {
             show their title only. */}
         <Step n={1} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
           {who && <p style={note}>Stellar: {short(who)}</p>}
-          <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
+          {!noStellar && <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>}
           {/* No Stellar wallet (an Ethereum user): MetaMask makes one from its own recovery phrase; the trust opens it
               at the identity accept (8 Dec, text by the executive). */}
           {!noStellar
