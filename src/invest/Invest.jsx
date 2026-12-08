@@ -175,7 +175,7 @@ export function InvestFlow({ compact = false }) {
         <style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
         {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
             show their title only. */}
-        <Step n={1} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
+        <Step n={1} title="Your Stellar or EVM wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
           {who && <p style={note}>Stellar: {short(who)}</p>}
           {!noStellar && <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>}
           {/* No Stellar wallet (an Ethereum user): MetaMask makes one from its own recovery phrase; the trust opens it
