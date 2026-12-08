@@ -46,11 +46,19 @@ function setLink(burnHash, from) {
 }
 
 const note = { color: quiet, fontSize: 14, margin: "8px 0 0" };
+
+/** The wallet line while an action waits, or its error, shown in the step it belongs to. */
+function Status({ busy, step, err }) {
+  if (busy) {
+    return <p style={note}>{step === "approve" ? "Allow the USDC in your EVM wallet…" : step === "burn" ? "Confirm the send in your EVM wallet…" : "Confirm in your wallet…"}</p>;
+  }
+  return err ? <p style={{ ...note, color: "#E5735C" }}>{err}</p> : null;
+}
 const link = { display: "block", marginTop: 10, padding: 0, border: 0, background: "none", color: quiet, fontSize: 14, fontFamily: "inherit", textDecoration: "underline", cursor: "pointer" };
 
 /** One step of the invest stepper: done = one line with a check and its result (and `after`, a link under it),
  *  open = its content, next = its title only, dimmed. */
-function Step({ n, title, state, done, tag, after, onPick, compact, children }) {
+function Step({ n, title, state, done, tag, after, onPick, status, compact, children }) {
   const dot = { width: 22, height: 22, borderRadius: 9999, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center",
                 fontSize: 12, fontWeight: 700 };
   const head = (
@@ -68,6 +76,7 @@ function Step({ n, title, state, done, tag, after, onPick, compact, children }) 
       {onPick ? <button type="button" onClick={onPick} style={{ all: "unset", display: "block", width: "100%", cursor: "pointer" }}>{head}</button> : head}
       {state === "done" && after && <div style={{ paddingLeft: 32 }}>{after}</div>}
       {state === "open" && <div style={{ paddingLeft: 32, animation: "nilaUnfold 350ms cubic-bezier(.2,.7,.2,1) both" }}>{children}</div>}
+      {status && <div style={{ paddingLeft: 32 }}>{status}</div>}
     </section>
   );
 }
@@ -107,16 +116,18 @@ export function InvestFlow({ compact = false }) {
     return () => { stop = true; };
   }, [burnHash, att, arrived, chain]);
 
-  const act = async (fn) => {
-    setBusy(true); setErr("");
+  // `at`: the step the action belongs to; its wallet line and any error show in that step (8 Dec).
+  const [at_, setAt] = useState(0);
+  const act = async (fn, n = 0) => {
+    setBusy(true); setErr(""); setAt(n);
     try { await fn(); } catch (e) { setErr(e?.shortMessage || e?.message || String(e)); }
     setBusy(false); setStep("");
   };
   const refresh = (a = who) => { walletChanged(); return load(a).then(setSt); };   // the header pill reads again too
 
-  const doEvm = () => act(async () => setEvm(await connectEvm(chain)));
-  const pickChain = (k) => { setChain(k); setAmount(""); if (evm) act(async () => setEvm(await connectEvm(k))); };
-  const doStellar = () => act(async () => { await wallet.connect(); });
+  const doEvm = () => act(async () => setEvm(await connectEvm(chain)), 2);
+  const pickChain = (k) => { setChain(k); setAmount(""); if (evm) act(async () => setEvm(await connectEvm(k)), 2); };
+  const doStellar = () => act(async () => { await wallet.connect(); }, 1);
   // Whenever the account changes (here or in the header): its trustline, the pool, and a sign-in kept in this tab.
   useEffect(() => {
     setToken(null); setKyc(null); setSt(null);
@@ -128,28 +139,28 @@ export function InvestFlow({ compact = false }) {
         await refresh(who);
         const kept = JSON.parse(sessionStorage.getItem(`nila.invest.sep10.${who}`) || "null");
         if (kept && kept.exp * 1000 > Date.now() + 60_000) { setToken(kept.token); setKyc(await getInvestor(kept.token)); }
-      } catch (e) { setErr(e?.message || String(e)); }
+      } catch (e) { setAt(1); setErr(e?.message || String(e)); }
     })();
   }, [who]); // eslint-disable-line react-hooks/exhaustive-deps
-  const doSignIn = () => act(async () => { const t = await signIn(who); setToken(t); setKyc(await getInvestor(t)); });
+  const doSignIn = () => act(async () => { const t = await signIn(who); setToken(t); setKyc(await getInvestor(t)); }, 3);
   const idMissing = ID_FIELDS.filter(([k]) => kyc?.fields?.[k]);
   const canSendId = idMissing.length > 0 && idMissing.every(([k]) => (idForm[k] || "").trim());
   const doSendId = () => act(async () => {
     setKyc(await putInvestor(token, Object.fromEntries(idMissing.map(([k]) => [k, idForm[k].trim()]))));
     setIdForm({});
-  });
+  }, 3);
   const units6 = (() => { try { return BigInt(Math.round(Number(amount) * 1e6)); } catch { return 0n; } })();
   const canBurn = evm && who && trust === true && !burnHash && units6 > 0n && units6 <= evm.balance;
   const doBurn = () => act(async () => {
     const h = await burn(units6, who, setStep, chain);
     setBurnHash(h); setLink(h, chain);
-  });
+  }, 2);
   const doReceive = () => act(async () => {
     await receive(who, att);
     setArrived(att.amount); setLink(null);
     await refresh();
-  });
-  const doTrust = () => act(async () => { await addTrustline(who); setTrust(await hasTrustline(who)); });
+  }, 2);
+  const doTrust = () => act(async () => { await addTrustline(who); setTrust(await hasTrustline(who)); }, 2);
 
   const unitsIn = (() => { try { return BigInt(Math.round(Number(invest) * Number(UNIT))); } catch { return 0n; } })();
   const canInvest = st?.accepted && unitsIn > 0n && unitsIn <= st.balance;
@@ -157,7 +168,7 @@ export function InvestFlow({ compact = false }) {
     await send(who, "deposit", [addr(who), i128(unitsIn)]);
     setInvest("");
     await refresh();
-  });
+  }, 4);
 
   // Going back (8 Dec): a tap on a step reached before opens it; the step at hand folds until it is tapped again.
   // USDC in her Stellar account from the header's read (st only exists once she is accepted).
@@ -178,7 +189,7 @@ export function InvestFlow({ compact = false }) {
         <style>{"@keyframes nilaUnfold{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}"}</style>
         {/* A stepper (8 Dec): a step done folds to one line with its result, the step at hand is open, the next ones
             show their title only. */}
-        <Step n={1} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
+        <Step n={1} status={at_ === 1 && <Status busy={busy} step={step} err={err} />} title="Your Stellar wallet" {...at(1, who ? "done" : "open")} done={who && short(who)} compact={compact}>
           {/* Connected (a tap back on step 1): the account and Disconnect only. */}
           {who ? (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, marginTop: 8 }}>
@@ -193,7 +204,7 @@ export function InvestFlow({ compact = false }) {
               pays the account's opening XLM at the identity accept (8 Dec). */}
           <button type="button" style={btn(!busy)} disabled={busy} onClick={doStellar}>Connect Stellar wallet</button>
           <button type="button" style={btnSide(!busy)} disabled={busy}
-                  onClick={() => act(async () => { if (!evm) setEvm(await connectEvm(chain)); await wallet.connectWith("metamask"); })}>
+                  onClick={() => act(async () => { if (!evm) setEvm(await connectEvm(chain)); await wallet.connectWith("metamask"); }, 1)}>
             Create a Stellar wallet on MetaMask
           </button>
           <p style={{ ...note, textAlign: "center" }}>
@@ -204,7 +215,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* USDC onto Stellar: the trustline once; from an Ethereum wallet only on request (8 Dec). */}
-        <Step n={2} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))} tag={evm && short(evm.address)}
+        <Step n={2} status={at_ === 2 && <Status busy={busy} step={step} err={err} />} title="Move USDC to Stellar" {...at(2, usdcStep, () => setEvmAsked(true))} tag={evm && short(evm.address)}
               done={stellarUsdc != null && `${usdc(stellarUsdc)} USDC`} compact={compact}
               after={<button type="button" onClick={() => setEvmAsked(true)} style={{ ...link, marginTop: 6 }}>
                        I have USDC in an Ethereum wallet
@@ -263,7 +274,7 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* Texts approved 8 Dec */}
-        <Step n={3} title="Identity check" {...at(3, st?.accepted ? "done" : !who ? "next" : usdcStep === "open" ? "folded" : "open")} done="Accepted" compact={compact}>
+        <Step n={3} status={at_ === 3 && <Status busy={busy} step={step} err={err} />} title="Identity check" {...at(3, st?.accepted ? "done" : !who ? "next" : usdcStep === "open" ? "folded" : "open")} done="Accepted" compact={compact}>
           <p style={note}>
             The trust accepts an investor after an identity check. Your details go to the trust&apos;s anchor
             and stay there. Only a fingerprint of the record goes on chain.
@@ -293,7 +304,7 @@ export function InvestFlow({ compact = false }) {
           )}
         </Step>
 
-        <Step n={4} title="Invest in the guarantee pool" {...at(4, st?.accepted && trust === true ? "open" : "next")} compact={compact}>
+        <Step n={4} status={at_ === 4 && <Status busy={busy} step={step} err={err} />} title="Invest in the guarantee pool" {...at(4, st?.accepted && trust === true ? "open" : "next")} compact={compact}>
           {st && (
             <>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}><span style={{ color: quiet }}>Your investment</span><b>{usdc(st.value)} USDC</b></div>
@@ -314,12 +325,8 @@ export function InvestFlow({ compact = false }) {
         </Step>
 
         {/* NEW: the wallet steps while a call is on its way. */}
-        {busy && (
-          <p style={{ color: quiet }}>
-            {step === "approve" ? "Allow the USDC in your EVM wallet…" : step === "burn" ? "Confirm the send in your EVM wallet…" : "Confirm in your wallet…"}
-          </p>
-        )}
-        {err && <p style={{ color: "#E5735C" }}>{err}</p>}
+        {/* An action without a step (none today) keeps its line here. */}
+        {at_ === 0 && <Status busy={busy} step={step} err={err} />}
     </div>
   );
 }
