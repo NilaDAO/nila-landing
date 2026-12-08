@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 const INDEXER = "https://indexer.nila.land";
 const ONE = 1e7;   // nIN on Stellar, 7 decimals (₹1 = 1 nIN)
 const QUIET = { color: "#475569" };
+// Loans made on Polygon's GenericFundCore (distinct loanId, 8 Dec 2025 onwards; indexer count 8 Dec 2026). No new
+// Polygon loans are made (LOAN_RULES "Existing Polygon loans"), so the figure is fixed.
+const POLYGON_LOANS = 58;
 
 // Every event of one contract (optionally one name), paged like unionStats.js. `path` is /events (Stellar)
 // or /polygon/events (Polygon history since Dec 2025).
@@ -25,8 +28,7 @@ async function all(path, contract, name) {
 }
 
 async function load() {
-  const [pLoans, sDrawn, sClaimed, sSet, sBurned, pNames] = await Promise.all([
-    all("/polygon/events", "fund_core"),
+  const [sDrawn, sClaimed, sSet, sBurned, pNames] = await Promise.all([
     all("/events", "fund_core", "loan_drawn"),
     all("/events", "machinery", "voucher_claimed"),
     all("/events", "land_title", "title_set"),
@@ -34,11 +36,9 @@ async function load() {
     all("/polygon/events", "land_title", "TitleNameSet"),
   ]);
 
-  // Crop plans financed: every loan on Polygon's GenericFundCore (distinct loanId over LoanAccepted, LoanClaimed
-  // and LoanRepaid; the first is 8 Dec 2025) plus every crop share drawn on Stellar's fund_core (distinct token id
-  // over loan_drawn; one loan per crop share). Polygon loans were not moved to Stellar, so nothing counts twice.
-  const polygonLoans = new Set(pLoans.filter((e) => /^Loan(Accepted|Claimed|Repaid)$/.test(e.name || "") && e.args?.loanId)
-    .map((e) => e.args.loanId));
+  // Crop plans financed: the Polygon loans (fixed, above) plus every crop share drawn on Stellar's fund_core
+  // (distinct token id over loan_drawn; one loan per crop share). Polygon loans were not moved to Stellar, so
+  // nothing counts twice.
   const stellarLoans = new Set(sDrawn.map((e) => e.topics[2]));
 
   // Services delivered as vouchers: the price of machine work done on members' vouchers, in rupees — every
@@ -59,7 +59,7 @@ async function load() {
   const titles = [...last].filter(([id, held]) => held && !test.has(id)).length;
 
   return {
-    financed: polygonLoans.size + stellarLoans.size,
+    financed: POLYGON_LOANS + stellarLoans.size,
     voucherInr: voucherInr > 0 ? voucherInr : null,
     titles: last.size ? titles : null,
   };
